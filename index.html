@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reparto de contentores</title>
+<style>
+:root{--bg:#f4f3ef;--card:#fff;--ink:#1d1f1e;--mut:#6b6f6c;--line:#e3e1da;--acc:#1f6f5c;--acc2:#e6f2ee;--warn:#b5541a;--warnbg:#fbeee3;--ok:#1f6f5c;--okbg:#e6f2ee;--bar:#d9e8e2;--over:#d77a3d}
+@media (prefers-color-scheme:dark){:root{--bg:#141615;--card:#1d201f;--ink:#ecebe6;--mut:#9a9e9b;--line:#2f3331;--acc:#5fc2a5;--acc2:#1f2f2a;--warn:#f0a06a;--warnbg:#38261b;--ok:#5fc2a5;--okbg:#1f2f2a;--bar:#27403a;--over:#e08a50}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 14px 0}
+.top{display:flex;align-items:center;gap:8px;justify-content:space-between}
+h1{font-size:18px;margin:0;letter-spacing:-.01em}
+.date{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.sync{font-size:12px;color:var(--mut);margin-top:4px;min-height:16px}
+nav{display:flex;gap:4px;margin-top:8px;border-bottom:1px solid var(--line)}
+nav button{flex:1;background:none;border:0;padding:10px 4px;font:inherit;font-weight:600;color:var(--mut);border-bottom:3px solid transparent;cursor:pointer}
+nav button.on{color:var(--acc);border-bottom-color:var(--acc)}
+main{padding:12px 14px 80px;max-width:720px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{font-size:15px;margin:0 0 10px}
+.hint{font-size:13px;color:var(--mut);margin:6px 0 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-weight:600;border-radius:10px;padding:11px 14px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+@media (prefers-color-scheme:dark){.btn.pri{color:#0d1a16}}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.5}
+.btn.small{padding:6px 10px;font-size:13px}
+input[type=text],input[type=number]{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-width:0}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{min-width:0}
+.grow{flex:1}
+.list{display:flex;flex-direction:column}
+.item{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.item .id{flex:1;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:7px 6px;letter-spacing:-.02em}
+.item .t{width:84px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:7px 8px;text-align:right}
+.x{border:0;background:none;color:var(--mut);font-size:20px;line-height:1;padding:4px 6px;cursor:pointer}
+.src{font-size:11px;color:var(--mut);margin:-4px 0 6px}
+.tag{font-size:11px;padding:2px 6px;border-radius:6px;background:var(--acc2);color:var(--acc);white-space:nowrap}
+.flag{font-size:12px;color:var(--warn);padding:0 0 6px}
+.item.bad .id,.item.bad .t{border-color:var(--warn);background:var(--warnbg)}
+.check{border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px}
+.check.ok{background:var(--okbg);color:var(--ok)}
+.check.bad{background:var(--warnbg);color:var(--warn)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--bg);border-radius:10px;padding:8px 10px}
+.stat b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--mut)}
+.banner{margin-top:10px;font-size:14px;padding:10px 12px;border-radius:10px;background:var(--acc2);color:var(--acc)}
+.banner.over{background:var(--warnbg);color:var(--warn)}
+.w-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.w-head b{font-size:16px}
+.w-head span{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums;text-align:right}
+.bar{position:relative;height:8px;border-radius:4px;background:var(--line);margin:8px 0 6px;overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0;left:0;background:var(--acc)}
+.bar u{position:absolute;top:0;bottom:0;background:var(--over)}
+.cont{display:flex;justify-content:space-between;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:5px 0;border-top:1px dashed var(--line)}
+.cont .pre{color:var(--mut)}
+.cont b{font-weight:700}
+.diff{font-weight:600}
+.diff.pos{color:var(--warn)}
+.diff.neg{color:var(--ok)}
+.empty{color:var(--mut);font-size:14px;text-align:center;padding:14px 0}
+.busy{display:flex;gap:10px;align-items:center;font-size:14px;margin-top:10px}
+.spin{width:18px;height:18px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--acc);animation:sp 1s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:10px}
+.chk input{width:18px;height:18px}
+.wk{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.wk:first-child{border-top:0}
+.wk input[type=checkbox]{width:22px;height:22px;flex:none}
+.wk .nm{flex:1}
+.wk .hr{width:76px;text-align:right}
+.wk.off .nm,.wk.off .hr{opacity:.45}
+.ro .edit{display:none!important}
+.hidden{display:none!important}
+.rules{font-size:13px;color:var(--mut)}
+.rules p{margin:4px 0}
+#sharedBar{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--acc2);color:var(--acc);font-size:14px;display:flex;gap:8px;align-items:center;justify-content:space-between}
+.shared nav,.shared .date{display:none}
+.prog{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:8px}
+.prog i{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Reparto de contentores</h1>
+    <input type="date" id="date" class="date" aria-label="Día">
+  </div>
+  <div class="sync" id="sync">Se guarda en este móvil</div>
+  <div id="sharedBar" class="hidden"></div>
+  <nav>
+    <button data-v="tareas" class="on" id="tab-tareas">Contentores</button>
+    <button data-v="equipo" id="tab-equipo">Equipo</button>
+    <button data-v="reparto" id="tab-reparto">Reparto</button>
+  </nav>
+</header>
+<main id="main">
+
+<section id="v-tareas">
+  <div class="card edit" id="scanCard">
+    <h2>Escanear la hoja del día</h2>
+    <label class="btn pri wide" id="scanBtn">📷 Foto o PDF de la hoja
+      <input type="file" id="scanFile" accept="image/*,application/pdf,.pdf" multiple hidden>
+    </label>
+    <label class="chk"><input type="checkbox" id="replace" checked> Sustituir lo escaneado antes (lo añadido a mano se mantiene)</label>
+    <div id="scanStatus"></div>
+    <p class="hint">Haz la foto recta, con buena luz y sin sombras, con la tabla entera hasta la fila «Total». Vale un PDF de CamScanner. Se lee en el propio móvil (no se envía a ningún sitio) y tarda entre 10 y 60 segundos. Si hay varias páginas, elige todos los archivos a la vez o un PDF con todas.</p>
+  </div>
+
+  <div class="card edit">
+    <h2>Añadir a mano</h2>
+    <div class="row">
+      <input type="text" id="mId" class="grow" inputmode="numeric" placeholder="Nº contentor">
+      <input type="text" id="mT" style="width:96px" inputmode="numeric" placeholder="0:45:00">
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn grow" id="mAdd">Añadir</button>
+      <button class="btn grow hidden" id="prevBtn"></button>
+    </div>
+    <p class="hint" id="mHint">Tiempo en h:mm:ss (o mm:ss).</p>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0" id="listTitle">Contentores</h2>
+      <button class="btn small edit" id="clearAll">Borrar todo</button>
+    </div>
+    <div id="sheetCheck"></div>
+    <div class="list" id="taskList" style="margin-top:6px"></div>
+  </div>
+</section>
+
+<section id="v-equipo" class="hidden">
+  <div class="card">
+    <h2>¿Quién trabaja hoy?</h2>
+    <div class="list" id="wkList"></div>
+    <div class="row edit" style="margin-top:10px">
+      <input type="text" id="wName" class="grow" placeholder="Nombre">
+      <input type="text" id="wH" style="width:76px" inputmode="decimal" placeholder="8:00">
+      <button class="btn" id="wAdd">Añadir</button>
+    </div>
+    <p class="hint">Marca a quien trabaja hoy y ajusta sus horas (h:mm). La lista se guarda para otros días.</p>
+  </div>
+  <div class="card" id="teamSum"></div>
+</section>
+
+<section id="v-reparto" class="hidden">
+  <div class="card">
+    <button class="btn pri wide edit" id="calc">Calcular reparto</button>
+    <div id="stale"></div>
+    <div id="summary"></div>
+  </div>
+  <div id="resWorkers"></div>
+  <div id="resLeft"></div>
+  <div class="card" id="shareCard">
+    <button class="btn pri wide" id="share">Compartir reparto</button>
+    <div class="row" style="margin-top:8px">
+      <button class="btn grow" id="copy">Copiar texto</button>
+      <button class="btn grow" id="copyLink">Copiar enlace</button>
+    </div>
+    <p class="hint" id="copyHint">Envía el reparto por WhatsApp como texto, o un enlace que abre esta misma vista en el móvil de cada persona.</p>
+  </div>
+  <div class="card rules">
+    <p><b>Cómo reparte:</b></p>
+    <p>• Si hay más trabajo que horas, cada persona puede pasar de su tiempo como máximo 10 min, y quedan sin hacer los contentores que dejan menos tiempo pendiente.</p>
+    <p>• Si sobran horas, el tiempo libre de cada persona es proporcional a sus horas.</p>
+    <p>• Un contentor no se divide entre dos personas.</p>
+  </div>
+</section>
+</main>
+<script>
+// ---- Algoritmo de reparto ----
+// Objetivo 1: dejar sin hacer el menor tiempo posible (cada persona puede llegar a su tiempo + 10 min).
+// Objetivo 2: que el tiempo sobrante (o el exceso) de cada persona sea proporcional a sus horas.
+const EXTRA = 600; // 10 minutos en segundos
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function solve(tasks, workers){
+  const n=tasks.length, m=workers.length;
+  const dur=tasks.map(t=>t.sec), av=workers.map(w=>w.sec), cap=av.map(a=>a+EXTRA);
+  const TOT=dur.reduce((a,b)=>a+b,0), T=av.reduce((a,b)=>a+b,0);
+  const pack=(asg)=>{
+    const ws=workers.map((w,i)=>({name:w.name,sec:w.sec,items:[],load:0}));
+    const left=[];
+    asg.forEach((a,j)=>{const it={id:tasks[j].id,sec:dur[j]}; if(a<0) left.push(it); else {ws[a].items.push(it); ws[a].load+=dur[j];}});
+    return {workers:ws,left,TOT,T,mode:TOT>T?'over':'under'};
+  };
+  if(!m||!T||!n) return pack(Array(n).fill(-1));
+  const share=av.map(a=>a/T);
+  const rng=mulberry32((n*7919+m*104729+TOT)>>>0);
+  const sq=(loads,A)=>{let s=0;for(let i=0;i<m;i++){const d=loads[i]-A*share[i];s+=d*d}return s};
+  const better=(a,b)=>a[0]<b[0]||(a[0]===b[0]&&a[1]<b[1]-1e-6);
+  const work=(n*(m+1)+n*n/2)*m+1;
+  const restarts=Math.max(25,Math.min(400,Math.floor(6e6/work)));
+  const goal=Math.min(TOT,T+EXTRA*m);
+  let best=null;
+  for(let r=0;r<restarts;r++){
+    const order=[...Array(n).keys()].map(j=>[j,dur[j]*(r?0.6+0.8*rng():1)]).sort((x,y)=>y[1]-x[1]).map(x=>x[0]);
+    const asg=Array(n).fill(-1), loads=Array(m).fill(0); let un=TOT;
+    for(const j of order){
+      let bi=-1,bv=-Infinity;
+      for(let i=0;i<m;i++){ if(loads[i]+dur[j]>cap[i]) continue; const v=goal*share[i]-loads[i]+(r?rng()*120:0); if(v>bv){bv=v;bi=i} }
+      if(bi>=0){asg[j]=bi;loads[bi]+=dur[j];un-=dur[j]}
+    }
+    let cur=[un,sq(loads,TOT-un)], improved=true, guard=0;
+    while(improved&&guard++<200){
+      improved=false;
+      for(let j=0;j<n;j++){
+        for(let to=-1;to<m;to++){
+          const from=asg[j]; if(to===from) continue;
+          if(to>=0&&loads[to]+dur[j]>cap[to]) continue;
+          if(from>=0)loads[from]-=dur[j]; else un-=dur[j];
+          if(to>=0)loads[to]+=dur[j]; else un+=dur[j];
+          const c=[un,sq(loads,TOT-un)];
+          if(better(c,cur)){asg[j]=to;cur=c;improved=true}
+          else{ if(to>=0)loads[to]-=dur[j]; else un-=dur[j]; if(from>=0)loads[from]+=dur[j]; else un+=dur[j]; }
+        }
+      }
+      for(let j=0;j<n;j++)for(let k=j+1;k<n;k++){
+        const a=asg[j],b=asg[k]; if(a===b) continue; const dj=dur[j],dk=dur[k]; if(dj===dk) continue;
+        if(a>=0&&loads[a]-dj+dk>cap[a]) continue;
+        if(b>=0&&loads[b]-dk+dj>cap[b]) continue;
+        const apply=(s)=>{ if(a>=0)loads[a]+=s*(dk-dj); else un+=s*(dk-dj); if(b>=0)loads[b]+=s*(dj-dk); else un+=s*(dj-dk); };
+        apply(1); const c=[un,sq(loads,TOT-un)];
+        if(better(c,cur)){asg[j]=b;asg[k]=a;cur=c;improved=true} else apply(-1);
+      }
+    }
+    if(!best||better(cur,best.cost)) best={cost:cur,asg:asg.slice()};
+  }
+  return pack(best.asg);
+}
+// ---- Preprocesado de la imagen: gris -> contraste -> umbral adaptativo ----
+// gray: Uint8ClampedArray (w*h). Devuelve Uint8ClampedArray binaria (0/255).
+function binarize(gray,w,h,mode){
+  // estirar contraste (percentiles 1 y 99)
+  const hist=new Uint32Array(256); for(let i=0;i<gray.length;i++) hist[gray[i]]++;
+  let lo=0,hi=255,acc=0; const n=gray.length;
+  for(let v=0;v<256;v++){acc+=hist[v]; if(acc>n*0.01){lo=v;break}}
+  acc=0; for(let v=255;v>=0;v--){acc+=hist[v]; if(acc>n*0.01){hi=v;break}}
+  const g=new Uint8ClampedArray(n), sc=255/Math.max(1,hi-lo);
+  for(let i=0;i<n;i++) g[i]=(gray[i]-lo)*sc;
+  if(mode!=='adaptive'){ // Otsu global
+    const hs=new Uint32Array(256); for(let i=0;i<n;i++) hs[g[i]]++;
+    let sum=0; for(let v=0;v<256;v++) sum+=v*hs[v];
+    let sB=0,wB=0,best=0,th=128;
+    for(let v=0;v<256;v++){wB+=hs[v]; if(!wB) continue; const wF=n-wB; if(!wF) break; sB+=v*hs[v]; const mB=sB/wB,mF=(sum-sB)/wF; const b=wB*wF*(mB-mF)*(mB-mF); if(b>best){best=b;th=v;}}
+    const o=new Uint8ClampedArray(n); for(let i=0;i<n;i++) o[i]=g[i]<=th?0:255; return o;
+  }
+  // umbral adaptativo (media local, imagen integral)
+  const W=w+1, I=new Float64Array(W*(h+1));
+  for(let y=0;y<h;y++){let s=0;for(let x=0;x<w;x++){s+=g[y*w+x];I[(y+1)*W+x+1]=I[y*W+x+1]+s;}}
+  const r=Math.max(8,Math.round(w/40)), out=new Uint8ClampedArray(n);
+  for(let y=0;y<h;y++){const y0=Math.max(0,y-r),y1=Math.min(h,y+r+1);
+    for(let x=0;x<w;x++){const x0=Math.max(0,x-r),x1=Math.min(w,x+r+1);
+      const m=(I[y1*W+x1]-I[y0*W+x1]-I[y1*W+x0]+I[y0*W+x0])/((x1-x0)*(y1-y0));
+      out[y*w+x]=g[y*w+x]<m*0.82?0:255;}}
+  return out;
+}
+// ---- Interpretar las palabras del OCR como filas de la tabla ----
+// words: [{t,x0,x1,y0,y1}]
+function parseSheet(words){
+  const T=/^(\d{1,2})[:;.,](\d{2})[:;.,](\d{2})$/;
+  words=mergeTokens(words,T);
+  const items=[];
+  for(const w of words){
+    const raw=String(w.t||'').trim(); if(!raw) continue;
+    const y=(w.y0+w.y1)/2, h=Math.max(1,w.y1-w.y0);
+    const tclean=raw.replace(/[Oo]/g,'0').replace(/[^\d:;.,]/g,'').replace(/[.,;]$/,'');
+    const tm=tclean.match(T);
+    if(tm&&+tm[2]<60&&+tm[3]<60){items.push({k:'t',v:(+tm[1])*3600+(+tm[2])*60+(+tm[3]),x:w.x0,y,h});continue;}
+    const dg=raw.replace(/[Oo]/g,'0').replace(/[^\d]/g,'');
+    if(dg.length>=14){items.push({k:'id',v:dg,x:w.x0,y,h});continue;}
+    if(/^(sub)?total$/i.test(raw.replace(/[^a-z]/gi,''))) items.push({k:/^sub/i.test(raw)?'sub':'tot',x:w.x0,y,h});
+  }
+  if(!items.length) return {rows:[],subtotal:null,grand:null};
+  const hMed=items.map(i=>i.h).sort((a,b)=>a-b)[Math.floor(items.length/2)];
+  // agrupar por fila (y parecida)
+  items.sort((a,b)=>a.y-b.y);
+  const lines=[];
+  for(const it of items){
+    const L=lines[lines.length-1];
+    if(L&&Math.abs(it.y-L.y)<hMed*0.9){L.items.push(it);L.y=(L.y*(L.items.length-1)+it.y)/L.items.length;}
+    else lines.push({y:it.y,items:[it]});
+  }
+  // filas de la tabla: una línea con número; los tiempos pueden estar en la misma línea o a media fila de distancia
+  const idLines=lines.filter(l=>l.items.some(i=>i.k==='id'));
+  const timeLines=lines.filter(l=>l.items.some(i=>i.k==='t'));
+  const usedT=new Set();
+  // prefijo común para limpiar basura de la casilla
+  const ids=idLines.map(l=>l.items.find(i=>i.k==='id').v);
+  const pref=commonPrefix(ids);
+  const rows=[];
+  let lastIdY=-Infinity;
+  for(const l of idLines){
+    let id=l.items.find(i=>i.k==='id').v;
+    if(pref.length>=8){const p=id.indexOf(pref.slice(0,8)); if(p>0) id=id.slice(p);
+      else if(p<0){ // prefijo con 1-2 dígitos mal leídos
+        let best=null; for(let o=0;o<=Math.min(2,id.length-10);o++){let d=0;for(let k=0;k<10;k++) if(id[o+k]!==pref[k]) d++; if(d<=2&&(!best||d<best.d)) best={o,d};}
+        if(best) id=pref+id.slice(best.o+10);
+      }}
+    // tiempos: los de líneas cercanas (dentro de 1.2 alturas de texto) que no se hayan usado
+    let ts=[];
+    for(const tl of timeLines){ if(Math.abs(tl.y-l.y)<hMed*1.3) for(const i of tl.items) if(i.k==='t'&&!usedT.has(i)) ts.push(i); }
+    ts.sort((a,b)=>a.x-b.x);
+    // quitar duplicados por columna (misma x aproximada): quedarse con el más cercano en y
+    const cols=[]; for(const t of ts){const c=cols.find(c=>Math.abs(c.x-t.x)<hMed*3); if(!c) cols.push(t); else if(Math.abs(t.y-l.y)<Math.abs(c.y-l.y)) cols[cols.indexOf(c)]=t;}
+    cols.forEach(t=>usedT.add(t));
+    rows.push({id,times:cols.map(t=>({v:t.v,x:t.x})),y:l.y});
+    lastIdY=Math.max(lastIdY,l.y);
+  }
+  // columna "Total" = la x de tiempos más a la derecha que se repite
+  const xs=rows.flatMap(r=>r.times.map(t=>t.x));
+  const maxX=xs.length?Math.max(...xs):0;
+  const out=rows.map(r=>{
+    const tot=r.times.find(t=>Math.abs(t.x-maxX)<hMed*3);
+    const others=r.times.filter(t=>t!==tot);
+    return {id:r.id,y:r.y,total:tot?tot.v:null,repo:others.length?others[0].v:null,auto:others.length>1?others[1].v:0,n:r.times.length};
+  });
+  // totales finales: líneas con tiempos debajo de la última fila
+  const below=timeLines.filter(l=>l.y>lastIdY+hMed*0.8);
+  let subtotal=null,grand=null;
+  if(below.length){
+    const rt=l=>l.items.filter(i=>i.k==='t').sort((a,b)=>b.x-a.x)[0].v;
+    subtotal=rt(below[0]); grand=rt(below[below.length-1]);
+  }
+  return {rows:out,subtotal,grand};
+}
+// Une trozos de una misma palabra que el OCR separó (p. ej. "00:" "39:" "21")
+function mergeTokens(words,T){
+  const ws=words.filter(w=>String(w.t||'').trim()).map(w=>({t:String(w.t).trim(),x0:w.x0,x1:w.x1,y0:w.y0,y1:w.y1}));
+  ws.sort((a,b)=>(a.y0+a.y1)-(b.y0+b.y1));
+  const lines=[];
+  for(const w of ws){const y=(w.y0+w.y1)/2,h=w.y1-w.y0;const L=lines.find(l=>Math.abs(l.y-y)<Math.max(h,l.h)*0.5);if(L){L.ws.push(w)}else lines.push({y,h,ws:[w]});}
+  const out=[];
+  const clean=t=>t.replace(/[Oo]/g,'0').replace(/[^\d:;.,]/g,'');
+  for(const L of lines){
+    L.ws.sort((a,b)=>a.x0-b.x0);
+    for(let i=0;i<L.ws.length;i++){
+      let cur=L.ws[i];
+      for(let j=i+1;j<L.ws.length&&j<=i+3;j++){
+        const nx=L.ws[j], h=Math.max(cur.y1-cur.y0,nx.y1-nx.y0);
+        if(nx.x0-cur.x1>h*0.8) break;
+        const c=clean(cur.t)+clean(nx.t);
+        if(T.test(c)||/^\d{1,2}[:;.,](\d{2}[:;.,]?)?\d{0,2}$/.test(c)||(/^\d+$/.test(c)&&/^\d{4,}$/.test(clean(cur.t)))){
+          cur={t:c,x0:cur.x0,x1:nx.x1,y0:Math.min(cur.y0,nx.y0),y1:Math.max(cur.y1,nx.y1)}; i=j;
+        } else break;
+      }
+      out.push(cur);
+    }
+  }
+  return out;
+}
+function commonPrefix(ids){
+  if(!ids.length) return '';
+  const cnt={},off={}; for(const s of ids){const seen=new Set();for(let o=0;o<Math.min(3,s.length);o++){const p=s.slice(o,o+10); if(p.length===10&&!seen.has(p)){seen.add(p);cnt[p]=(cnt[p]||0)+1;off[p]=(off[p]||0)+o;}}}
+  let best='',bs=-Infinity; for(const k in cnt){const sc=cnt[k]*10-off[k]/cnt[k]; if(sc>bs){bs=sc;best=k;}}
+  return best&&cnt[best]>=2?best:'';
+}
+// ---- Dígito de control GS1 (los números de contentor son SSCC de 18 cifras) ----
+function checkDigitOk(id){
+  if(!/^\d{8,}$/.test(id)) return false;
+  let t=0; for(let i=id.length-2,k=0;i>=0;i--,k++) t+=(+id[i])*(k%2===0?3:1);
+  return (10-t%10)%10===+id[id.length-1];
+}
+// ---- Combinar varias lecturas (pasadas) ----
+function hamming(a,b){if(a.length!==b.length)return 99;let d=0;for(let i=0;i<a.length;i++)if(a[i]!==b[i])d++;return d;}
+function combinePasses(passes,hint){
+  const raw=passes.flatMap(p=>p.rows.map(r=>r.id));
+  // longitud habitual de los números válidos (SSCC: 18)
+  const valid=[]; for(const id of raw){ if(id.length===18&&checkDigitOk(id)) valid.push(id); else for(let o=1;o+18<=id.length&&o<=3;o++){const w=id.slice(o,o+18); if(checkDigitOk(w)){valid.push(w);break;}} }
+  let useCheck=valid.length>=Math.max(2,raw.length*0.3);
+  let L=useCheck?18:(()=>{const c={};raw.forEach(id=>c[id.length]=(c[id.length]||0)+1);return +(Object.keys(c).sort((a,b)=>c[b]-c[a])[0]||0);})();
+  // prefijo común de los números válidos (el que comparte al menos el 60%)
+  let P=''; if(useCheck){ for(let n=1;n<=L-3;n++){ const c={}; valid.forEach(v=>{const k=v.slice(0,n);c[k]=(c[k]||0)+1}); const k=Object.keys(c).sort((a,b)=>c[b]-c[a])[0]; if(c[k]>=valid.length*0.6) P=k; else break; } }
+  if(!useCheck&&hint&&/^\d{6,}$/.test(hint)){ // sin números válidos: probar con el prefijo recordado
+    const P0=P; P=hint;
+    const tries=raw.filter(id=>{for(let k=0;k<=4;k++){const n=18-k;for(let o=0;o+n<=id.length&&o<=3;o++){const c=hint.slice(0,k)+id.slice(o,o+n);if(c.startsWith(hint)&&checkDigitOk(c))return true;}}return false;}).length;
+    if(tries>=Math.max(2,raw.length*0.3)){useCheck=true;L=18;} else P=P0;
+  }
+  // reparar un número: ventana válida, o completar los primeros dígitos con el prefijo común
+  const repair=id=>{
+    if(!useCheck) return {id,good:id.length===L};
+    if(id.length===L&&checkDigitOk(id)) return {id,good:true};
+    for(let k=0;k<=Math.min(4,P.length);k++){
+      const n=L-k; if(id.length<n) continue;
+      for(let o=0;o+n<=id.length&&o<=3;o++){ const c=P.slice(0,k)+id.slice(o,o+n); if((!P||c.startsWith(P))&&checkDigitOk(c)) return {id:c,good:true,fixed:k>0||o>0}; }
+    }
+    return {id,good:false};
+  };
+  const ok=r=>r.total!=null&&r.repo!=null&&r.repo+(r.auto||0)===r.total;
+  const fixed=passes.map(p=>p.rows.map(r=>({...r,...repair(r.id)})));
+  const order=fixed.map((rows,i)=>({i,n:rows.filter(r=>r.good).length+rows.filter(ok).length*0.5})).sort((a,b)=>b.n-a.n);
+  const base=fixed[order[0].i].map(r=>r.y).sort((a,b)=>a-b);
+  const gaps=base.slice(1).map((y,i)=>y-base[i]).sort((a,b)=>a-b);
+  const tol=(gaps.length?gaps[Math.floor(gaps.length/2)]:40)*0.45;
+  const map=[];
+  order.forEach(({i},k)=>{
+    for(const r of fixed[i]){
+      let m=map.find(m=>Math.abs(m.y-r.y)<tol)||(r.good?map.find(m=>m.c.some(x=>x.good&&x.id===r.id)):null);
+      if(!m){ if(k>0&&!r.good) continue; m={y:r.y,c:[]}; map.push(m); }
+      m.c.push(r);
+    }
+  });
+  const vote=(arr)=>{const c={};arr.forEach(v=>{if(v!=null)c[v]=(c[v]||0)+1});const k=Object.keys(c).sort((a,b)=>c[b]-c[a])[0];return k==null?null:+k;};
+  const voteS=(arr)=>{const c={};arr.forEach(v=>{c[v]=(c[v]||0)+1});return Object.keys(c).sort((a,b)=>c[b]-c[a])[0];};
+  const rows=map.sort((a,b)=>a.y-b.y).map(m=>{
+    const cons=m.c.filter(ok), src=cons.length?cons:m.c;
+    const g0=m.c.filter(r=>r.good), gn=g0.filter(r=>!r.fixed), g=gn.length?gn:g0;
+    const id=g.length?voteS(g.map(r=>r.id)):voteS(m.c.map(r=>r.id));
+    return {id,total:vote(src.map(r=>r.total)),repo:vote(src.map(r=>r.repo)),auto:vote(src.map(r=>r.auto))||0,good:g0.length>0,consistent:cons.length>0};
+  });
+  // quitar filas repetidas con el mismo número válido
+  const seen=new Set(), out=[]; for(const r of rows){ if(r.good&&seen.has(r.id)) continue; seen.add(r.id); out.push(r); }
+  return {rows:out,grand:vote(passes.map(p=>p.grand)),subtotal:vote(passes.map(p=>p.subtotal)),idLen:L,useCheck,prefix:useCheck?P:''};
+}
+function sheetOk(c){
+  if(!c.rows.length||c.grand==null) return false;
+  if(c.rows.some(r=>r.total==null||!r.good)) return false;
+  return c.rows.reduce((a,r)=>a+r.total,0)===c.grand;
+}
+// ---- Utilidades ----
+const $=id=>document.getElementById(id);
+function el(tag,attrs,...kids){const e=document.createElement(tag);if(attrs)for(const k in attrs){if(k==='class')e.className=attrs[k];else if(k.startsWith('on'))e.addEventListener(k.slice(2),attrs[k]);else if(attrs[k]!==false&&attrs[k]!=null)e.setAttribute(k,attrs[k]===true?'':attrs[k]);}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c instanceof Node?c:document.createTextNode(String(c)));}return e;}
+const p2=n=>String(n).padStart(2,'0');
+function fmt(s){s=Math.round(s);const g=s<0?'-':'';s=Math.abs(s);return g+Math.floor(s/3600)+':'+p2(Math.floor(s%3600/60))+':'+p2(s%60);}
+function fmtSigned(s){return (s>0?'+':s<0?'−':'±')+fmt(Math.abs(s));}
+function fmtH(s){return Math.floor(s/3600)+':'+p2(Math.round(s%3600/60));}
+// mode: 'ms' (2 partes = min:seg, número = minutos) | 'hm' (2 partes = h:min, número = horas)
+function parseT(v,mode){
+  if(v==null) return null; v=String(v).trim().replace(/\s/g,'');
+  let m;
+  if((m=v.match(/^(\d+):(\d{1,2}):(\d{1,2})$/))) return (+m[1])*3600+(+m[2])*60+(+m[3]);
+  if((m=v.match(/^(\d+):(\d{1,2})$/))) return mode==='hm'?(+m[1])*3600+(+m[2])*60:(+m[1])*60+(+m[2]);
+  if((m=v.match(/^\d+([.,]\d+)?$/))){const x=parseFloat(v.replace(',','.'));return Math.round(mode==='hm'?x*3600:x*60);}
+  return null;
+}
+function todayStr(){const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());}
+function dateHuman(s){const [y,m,d]=s.split('-');return d+'/'+m+'/'+y;}
+function stable(o){if(Array.isArray(o))return '['+o.map(stable).join(',')+']';if(o&&typeof o==='object')return '{'+Object.keys(o).sort().map(k=>JSON.stringify(k)+':'+stable(o[k])).join(',')+'}';return JSON.stringify(o===undefined?null:o);}
+const uid=()=>Math.random().toString(36).slice(2,9);
+const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+
+
+// ---- Estado (se guarda en este móvil) ----
+let S=emptyDay(todayStr());
+let team={workers:[]};
+let readOnly=false, prevLeft=null;
+function emptyDay(date){return {date,tasks:[],sheetTotal:null,result:null,resultKey:null};}
+function cleanDay(d,date){
+  const o=emptyDay(date);
+  if(d&&Array.isArray(d.tasks)) o.tasks=d.tasks.filter(t=>t&&t.id!=null).map(t=>({k:String(t.k||uid()),id:String(t.id).slice(0,40),sec:Number.isFinite(+t.sec)&&t.sec!==null?Math.max(0,Math.round(+t.sec)):null,src:t.src==='foto'?'foto':'manual',flag:t.flag?String(t.flag).slice(0,160):'',from:t.from?String(t.from).slice(0,10):undefined}));
+  if(d&&d.sheetTotal!=null&&Number.isFinite(+d.sheetTotal)) o.sheetTotal=+d.sheetTotal;
+  if(d&&d.result&&Array.isArray(d.result.workers)) o.result=d.result;
+  if(d&&typeof d.resultKey==='string') o.resultKey=d.resultKey;
+  return o;
+}
+function cleanTeam(d){return {workers:(d&&Array.isArray(d.workers)?d.workers:[]).filter(w=>w&&w.name).map(w=>({k:String(w.k||uid()),name:String(w.name).slice(0,40),sec:Number.isFinite(+w.sec)?+w.sec:28800,on:!!w.on}))};}
+function dayData(){return {date:S.date,tasks:S.tasks,sheetTotal:S.sheetTotal,result:S.result,resultKey:S.resultKey};}
+let storageOk=true;
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){storageOk=false;$('sync').textContent='⚠ No se puede guardar en este navegador (¿modo privado?)';}}
+function changedDay(){if(!readOnly) save('day:'+S.date,dayData());render();}
+function changedTeam(){if(!readOnly) save('team',team);render();}
+function loadDate(date){S=cleanDay(lsGet('day:'+date),date);$('date').value=date;render();checkPrev();}
+
+// ---- Contentores sin hacer del último día guardado ----
+function checkPrev(){
+  prevLeft=null; $('prevBtn').classList.add('hidden'); if(readOnly) return;
+  let keys=[]; try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i); if(k&&k.startsWith('day:')&&k.slice(4)<S.date) keys.push(k);}}catch(e){return}
+  keys.sort(); const k=keys.pop(); if(!k) return;
+  const d=cleanDay(lsGet(k),k.slice(4));
+  const have=new Set(S.tasks.map(t=>t.id));
+  const todo=(d.result&&Array.isArray(d.result.left)?d.result.left:[]).filter(x=>x&&x.id&&!have.has(String(x.id)));
+  if(!todo.length) return;
+  prevLeft={date:d.date,items:todo};
+  const b=$('prevBtn'); b.textContent='＋ '+todo.length+' sin hacer del '+dateHuman(d.date); b.classList.remove('hidden');
+}
+$('prevBtn').onclick=()=>{
+  if(!prevLeft) return;
+  for(const x of prevLeft.items) S.tasks.push({k:uid(),id:String(x.id),sec:Math.round(+x.sec)||0,src:'manual',flag:'',from:prevLeft.date});
+  prevLeft=null; $('prevBtn').classList.add('hidden'); changedDay();
+};
+
+// ---- Lectura de la foto (OCR gratuito en el propio móvil, Tesseract.js) ----
+let tessP=null;
+function loadTesseract(){
+  if(window.Tesseract) return Promise.resolve();
+  if(!tessP) tessP=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';sc.onload=res;sc.onerror=()=>{tessP=null;rej(new Error('net'))};document.head.append(sc);});
+  return tessP;
+}
+let pdfP=null;
+function loadPdfJs(){
+  if(window.pdfjsLib) return Promise.resolve();
+  if(!pdfP) pdfP=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';sc.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';res();};sc.onerror=()=>{pdfP=null;rej(new Error('net'))};document.head.append(sc);});
+  return pdfP;
+}
+const isPdf=f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name||'');
+// Convierte cada página del PDF en una imagen (canvas) de buena resolución
+async function pdfPages(file){
+  await loadPdfJs();
+  const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+  const out=[];
+  for(let i=1;i<=Math.min(doc.numPages,10);i++){
+    const pg=await doc.getPage(i), v1=pg.getViewport({scale:1});
+    const sc=Math.min(4,2600/Math.max(1,v1.width)), v=pg.getViewport({scale:sc});
+    const c=document.createElement('canvas'); c.width=Math.round(v.width); c.height=Math.round(v.height);
+    const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height);
+    await pg.render({canvasContext:x,viewport:v}).promise;
+    out.push(c);
+  }
+  return out;
+}
+async function loadImage(file){
+  if(file instanceof HTMLCanvasElement) return file;
+  try{return await createImageBitmap(file,{imageOrientation:'from-image'});}catch(e){}
+  return await new Promise((res,rej)=>{const u=URL.createObjectURL(file);const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=u;});
+}
+// Ángulo de inclinación: el que deja las líneas de texto más "horizontales" (perfil de proyección)
+function skewAngle(img){
+  const sw=700, sc=sw/img.width, sh=Math.round(img.height*sc);
+  const c=document.createElement('canvas'); c.width=sw; c.height=sh;
+  const x=c.getContext('2d',{willReadFrequently:true});
+  let best=0,bv=-1;
+  const test=a=>{
+    x.setTransform(1,0,0,1,0,0); x.fillStyle='#fff'; x.fillRect(0,0,sw,sh);
+    x.translate(sw/2,sh/2); x.rotate(a*Math.PI/180); x.drawImage(img,-sw/2,-sh/2,sw,sh);
+    const d=x.getImageData(0,0,sw,sh).data; let mean=0; const n=sw*sh;
+    for(let i=0;i<d.length;i+=4) mean+=d[i+1]; mean/=n;
+    const rows=new Float64Array(sh);
+    for(let y=0;y<sh;y++){let r=0;for(let i=y*sw*4,e=i+sw*4;i<e;i+=4) if(d[i+1]<mean*0.75) r++; rows[y]=r;}
+    let m=0;for(const r of rows)m+=r;m/=sh;let v=0;for(const r of rows)v+=(r-m)*(r-m);
+    if(v>bv){bv=v;best=a;}
+  };
+  for(let a=-6;a<=6;a+=0.5) test(a);
+  const c0=best; for(let a=c0-0.4;a<=c0+0.41;a+=0.1) test(Math.round(a*10)/10);
+  return best;
+}
+async function grayOf(file){
+  const img=await loadImage(file);
+  const ang=skewAngle(img);
+  const iw=Math.min(2800,Math.max(img.width,2400)), sc=iw/img.width, ih=Math.round(img.height*sc);
+  const r=Math.abs(ang)*Math.PI/180, tw=Math.ceil(iw*Math.cos(r)+ih*Math.sin(r)), th=Math.ceil(iw*Math.sin(r)+ih*Math.cos(r));
+  const c=document.createElement('canvas'); c.width=tw; c.height=th;
+  const x=c.getContext('2d',{willReadFrequently:true});
+  x.fillStyle='#fff'; x.fillRect(0,0,tw,th);
+  x.translate(tw/2,th/2); x.rotate(ang*Math.PI/180); x.drawImage(img,-iw/2,-ih/2,iw,ih);
+  const d=x.getImageData(0,0,tw,th).data, g=new Uint8ClampedArray(tw*th);
+  for(let i=0,j=0;j<g.length;i+=4,j++) g[j]=(d[i]*299+d[i+1]*587+d[i+2]*114)/1000;
+  return {g,w:tw,h:th,ang};
+}
+function binCanvas(G,mode){
+  const b=binarize(G.g,G.w,G.h,mode);
+  const c=document.createElement('canvas'); c.width=G.w; c.height=G.h;
+  const x=c.getContext('2d'), im=x.createImageData(G.w,G.h);
+  for(let i=0,j=0;j<b.length;i+=4,j++){im.data[i]=im.data[i+1]=im.data[i+2]=b[j];im.data[i+3]=255;}
+  x.putImageData(im,0,0); return c;
+}
+let scanStop=false;
+async function scan(files){
+  const box=$('scanStatus'); box.replaceChildren();
+  const status=el('span',{},'Preparando…'), bar=el('i'), stop=el('button',{class:'btn small'},'Parar');
+  box.append(el('div',{class:'busy'},el('div',{class:'spin'}),el('span',{class:'grow'},status),stop),el('div',{class:'prog'},bar));
+  $('scanBtn').classList.add('hidden'); scanStop=false; stop.onclick=()=>{scanStop=true;status.textContent='Parando…';};
+  const plan=[['global','11'],['adaptive','11'],['global','6'],['adaptive','6']];
+  let worker=null, combined=null, failed=null, pageResults=[];
+  try{
+    status.textContent='Cargando el lector (solo la primera vez tarda más)…';
+    await loadTesseract();
+    const srcs=[]; for(const f of files){ if(isPdf(f)){ status.textContent='Abriendo el PDF…'; srcs.push(...await pdfPages(f)); } else srcs.push(f); }
+    files=srcs;
+    let cur=0;
+    worker=await Tesseract.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text') bar.style.width=Math.round((cur+m.progress)/plan.length*100)+'%';}});
+    for(let fi=0;fi<files.length&&!scanStop;fi++){
+      const G=await grayOf(files[fi]); const passes=[]; let c=null;
+      for(let pi=0;pi<plan.length&&!scanStop;pi++){
+        cur=pi; const [mode,psm]=plan[pi];
+        status.textContent=(files.length>1?'Página '+(fi+1)+'/'+files.length+' · ':'')+(pi===0?'Leyendo la tabla…':'Repasando la lectura (intento '+(pi+1)+' de '+plan.length+')…');
+        await worker.setParameters({tessedit_pageseg_mode:psm});
+        const {data}=await worker.recognize(binCanvas(G,mode),{},{blocks:true});
+        const words=[]; for(const bl of data.blocks||[]) for(const p of bl.paragraphs) for(const l of p.lines) for(const wd of l.words) words.push({t:wd.text,...wd.bbox});
+        passes.push(parseSheet(words)); c=combinePasses(passes,lsGet('prefix')||'3871933710');
+        if(sheetOk(c)) break;
+      }
+      if(c){ pageResults.push(c); if(c.prefix&&c.prefix.length>=8&&c.rows.filter(r=>r.good).length>=3) save('prefix',c.prefix); }
+    }
+  }catch(e){ failed=e&&e.message==='net'?'net':'err'; }
+  try{ if(worker) await worker.terminate(); }catch(e){}
+  $('scanBtn').classList.remove('hidden'); box.replaceChildren();
+  if(failed&&!pageResults.length){
+    box.append(el('div',{class:'check bad'},failed==='net'?'No se pudo descargar el lector. Hace falta internet. Inténtalo de nuevo.':'No se pudo leer el archivo. Prueba con otra foto o PDF, o añade a mano.')); return;
+  }
+  if(!pageResults.length){box.append(el('div',{class:'check bad'},'Lectura cancelada.'));return;}
+  // juntar páginas
+  const rows=[], seen=new Set(); let grand=null, sub=null;
+  for(const c of pageResults){
+    for(const r of c.rows){
+      if(!r.id||seen.has(r.id)) continue; seen.add(r.id);
+      const flags=[];
+      if(!r.good) flags.push(r.id.length!==c.idLen?'número dudoso ('+r.id.length+' cifras, lo normal: '+c.idLen+')':'número mal leído (el dígito de control no cuadra)');
+      if(r.total==null) flags.push('no se leyó el tiempo total');
+      else if(r.repo!=null&&r.repo+(r.auto||0)!==r.total) flags.push('reposición + autocolante ('+fmt(r.repo+(r.auto||0))+') no coincide con el total');
+      rows.push({k:uid(),id:r.id,sec:r.total,src:'foto',flag:flags.join('; ')});
+    }
+    if(c.grand!=null) grand=c.grand; if(c.subtotal!=null) sub=c.subtotal;
+  }
+  if($('replace').checked) S.tasks=S.tasks.filter(t=>t.src!=='foto');
+  const have=new Set(S.tasks.map(t=>t.id)); let dup=0;
+  for(const r of rows){ if(have.has(r.id)){dup++;continue} S.tasks.push(r); }
+  S.sheetTotal=grand!=null?grand:sub;
+  changedDay();
+  const n=rows.length-dup;
+  box.append(el('div',{class:'check '+(n?'ok':'bad')},n?('Leídos '+n+' contentores'+(dup?' ('+dup+' ya estaban)':'')+'. Mira la comprobación con el Total de abajo.'):'No se encontró ninguna fila. Prueba con una foto más recta y con más luz.'));
+}
+$('scanFile').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length) scan(f);};
+
+// ---- Entrada manual ----
+$('mT').oninput=()=>{const s=parseT($('mT').value,'ms');$('mHint').textContent=$('mT').value?(s==null?'Formato no válido. Usa h:mm:ss o mm:ss.':'= '+fmt(s)):'Tiempo en h:mm:ss (o mm:ss).';};
+$('mAdd').onclick=()=>{
+  const id=$('mId').value.replace(/\s/g,''), s=parseT($('mT').value,'ms');
+  if(!id){$('mHint').textContent='Escribe el número del contentor.';return}
+  if(s==null||s<=0){$('mHint').textContent='Escribe un tiempo válido (h:mm:ss o mm:ss).';return}
+  if(S.tasks.some(t=>t.id===id)){$('mHint').textContent='Ese contentor ya está en la lista.';return}
+  const bad=id.length===18&&!checkDigitOk(id);
+  S.tasks.push({k:uid(),id,sec:s,src:'manual',flag:bad?'número mal escrito (el dígito de control no cuadra)':''});
+  $('mId').value='';$('mT').value='';$('mHint').textContent=bad?'Añadido, pero revisa el número: el dígito de control no cuadra.':'Añadido ✓';changedDay();
+};
+$('clearAll').onclick=()=>{
+  const b=$('clearAll');
+  if(b.dataset.c){S.tasks=[];S.sheetTotal=null;delete b.dataset.c;b.textContent='Borrar todo';changedDay();}
+  else{b.dataset.c=1;b.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{delete b.dataset.c;b.textContent='Borrar todo'},3000);}
+};
+
+// ---- Equipo ----
+$('wAdd').onclick=()=>{
+  const name=$('wName').value.trim(), s=parseT($('wH').value||'8','hm');
+  if(!name||s==null||s<=0) return;
+  team.workers.push({k:uid(),name,sec:s,on:true}); $('wName').value='';$('wH').value=''; changedTeam();
+};
+
+// ---- Reparto ----
+function activeWorkers(){return team.workers.filter(w=>w.on&&w.sec>0).map(w=>({name:w.name,sec:w.sec}));}
+function validTasks(){return S.tasks.filter(t=>t.sec>0).map(t=>({id:t.id,sec:t.sec}));}
+function inputKey(){return stable({t:validTasks(),w:activeWorkers()});}
+$('calc').onclick=()=>{
+  const b=$('calc'); b.disabled=true; b.textContent='Calculando…';
+  setTimeout(()=>{S.result=solve(validTasks(),activeWorkers()); S.resultKey=inputKey(); b.disabled=false; b.textContent='Calcular reparto'; changedDay();},30);
+};
+function shareText(){
+  const r=S.result; if(!r) return '';
+  const L=['📦 Reparto '+dateHuman(S.date),'Contentores: '+fmt(r.TOT)+' · Disponible: '+fmt(r.T),''];
+  for(const w of r.workers){
+    L.push('👤 '+w.name+' — '+fmt(w.load)+' de '+fmtH(w.sec)+' ('+fmtSigned(w.load-w.sec)+')');
+    for(const it of w.items) L.push('• '+it.id+' — '+fmt(it.sec));
+    L.push('');
+  }
+  if(r.left.length){L.push('⏸️ Sin hacer ('+r.left.length+') — '+fmt(r.left.reduce((a,b)=>a+b.sec,0)));for(const it of r.left) L.push('• '+it.id+' — '+fmt(it.sec));}
+  return L.join('\n').trim();
+}
+
+// ---- Compartir: texto y enlace (los datos van dentro del enlace, sin servidor) ----
+function b64e(str){const by=new TextEncoder().encode(str);let s='';for(const c of by)s+=String.fromCharCode(c);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function b64d(s){s=s.replace(/-/g,'+').replace(/_/g,'/');const bin=atob(s);return new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)));}
+function shareLink(){
+  const r=S.result; if(!r) return '';
+  const ids=[...r.workers.flatMap(w=>w.items.map(i=>String(i.id))),...r.left.map(i=>String(i.id))];
+  let p=ids[0]||''; for(const id of ids) while(p&&!id.startsWith(p)) p=p.slice(0,-1);
+  const c=it=>[String(it.id).slice(p.length),it.sec];
+  const o={v:1,d:S.date,p,w:r.workers.map(w=>[w.name,w.sec,w.items.map(c)]),l:r.left.map(c)};
+  return location.href.split('#')[0]+'#r='+b64e(JSON.stringify(o));
+}
+function readLink(){
+  const m=location.hash.match(/^#r=([\w-]+)$/); if(!m) return null;
+  try{
+    const o=JSON.parse(b64d(m[1])); const p=String(o.p||'');
+    const it=a=>({id:p+String(a[0]),sec:Math.max(0,+a[1]||0)});
+    const ws=(o.w||[]).map(w=>{const items=(w[2]||[]).map(it);return {name:String(w[0]).slice(0,40),sec:+w[1]||0,items,load:items.reduce((s,x)=>s+x.sec,0)};});
+    const left=(o.l||[]).map(it);
+    const TOT=ws.reduce((s,w)=>s+w.load,0)+left.reduce((s,x)=>s+x.sec,0), T=ws.reduce((s,w)=>s+w.sec,0);
+    return {date:/^\d{4}-\d{2}-\d{2}$/.test(o.d)?o.d:todayStr(),result:{workers:ws,left,TOT,T,mode:TOT>T?'over':'under'}};
+  }catch(e){return null;}
+}
+async function copyText(t,okMsg){
+  try{await navigator.clipboard.writeText(t);$('copyHint').textContent=okMsg;}
+  catch(e){$('copyHint').replaceChildren('Mantén pulsado el texto para copiarlo:',el('textarea',{style:'width:100%;height:140px;margin-top:6px;font:12px ui-monospace,monospace',readonly:true},t));}
+}
+$('copy').onclick=()=>copyText(shareText(),'Texto copiado ✓ Pégalo en WhatsApp.');
+$('copyLink').onclick=()=>copyText(shareLink(),'Enlace copiado ✓ Quien lo abra verá este reparto.');
+$('share').onclick=async()=>{
+  const text=shareText(), url=shareLink();
+  if(navigator.share){try{await navigator.share({title:'Reparto '+dateHuman(S.date),text:text+'\n\nVer en el móvil: '+url});return;}catch(e){if(e&&e.name==='AbortError')return;}}
+  copyText(text+'\n\nVer en el móvil: '+url,'Copiado ✓ Pégalo en WhatsApp.');
+};
+
+// ---- Pintar ----
+function idNode(id){const n=id.length>5?5:id.length;return [el('span',{class:'pre'},id.slice(0,id.length-n)),el('b',{},id.slice(-n))];}
+function render(){
+  // Contentores
+  const tl=$('taskList'); tl.replaceChildren();
+  const tot=S.tasks.reduce((a,t)=>a+(t.sec||0),0);
+  $('listTitle').textContent=S.tasks.length+' contentores · '+fmt(tot);
+  if(!S.tasks.length) tl.append(el('div',{class:'empty'},readOnly?'No hay contentores para este día.':'Aún no hay contentores. Escanea la hoja o añádelos a mano.'));
+  for(const t of S.tasks){
+    const bad=!!t.flag||t.sec==null;
+    const idI=el('input',{type:'text',class:'id',value:t.id,inputmode:'numeric',disabled:readOnly,'aria-label':'Número'});
+    const tI=el('input',{type:'text',class:'t',value:t.sec==null?'':fmt(t.sec),inputmode:'numeric',disabled:readOnly,'aria-label':'Tiempo'});
+    idI.onchange=()=>{const v=idI.value.replace(/\s/g,'');if(v){t.id=v;const fl=t.flag?t.flag.split('; ').filter(f=>f&&!f.startsWith('número')):[];if(v.length===18&&!checkDigitOk(v))fl.push('número mal escrito (el dígito de control no cuadra)');else if(v.length!==18)fl.push('número dudoso ('+v.length+' cifras, lo normal: 18)');t.flag=fl.join('; ');changedDay();}};
+    tI.onchange=()=>{const s=parseT(tI.value,'ms');if(s!=null){t.sec=s;t.flag=t.flag.split('; ').filter(f=>!f.startsWith('tiempo')&&!f.startsWith('reposición')).join('; ');changedDay();}else tI.value=t.sec==null?'':fmt(t.sec);};
+    const wrap=el('div',{},
+      el('div',{class:'item'+(bad?' bad':'')},idI,tI,
+        el('button',{class:'x edit','aria-label':'Quitar',onclick:()=>{S.tasks=S.tasks.filter(x=>x!==t);changedDay();}},'×')),
+      t.src==='manual'?el('div',{class:'src'},t.from?'Sin hacer del '+dateHuman(t.from):'Añadido a mano'):null,
+      t.flag?el('div',{class:'flag'},'⚠ '+t.flag+' — corrígelo si hace falta'):null);
+    tl.append(wrap);
+  }
+  const sc=$('sheetCheck'); sc.replaceChildren();
+  const foto=S.tasks.filter(t=>t.src==='foto'), fsum=foto.reduce((a,t)=>a+(t.sec||0),0);
+  if(foto.length){
+    if(S.sheetTotal==null) sc.append(el('div',{class:'check bad'},'No se pudo leer el «Total» de la hoja para comprobar. Suma escaneada: '+fmt(fsum)+'.'));
+    else if(S.sheetTotal===fsum) sc.append(el('div',{class:'check ok'},'✓ La suma escaneada ('+fmt(fsum)+') coincide con el Total de la hoja.'));
+    else sc.append(el('div',{class:'check bad'},'⚠ La suma escaneada ('+fmt(fsum)+') no coincide con el Total de la hoja ('+fmt(S.sheetTotal)+'). Diferencia: '+fmtSigned(fsum-S.sheetTotal)+'. Revisa los tiempos.'));
+  }
+  // Equipo
+  const wl=$('wkList'); wl.replaceChildren();
+  if(!team.workers.length) wl.append(el('div',{class:'empty'},'Añade a las personas del equipo.'));
+  for(const w of team.workers){
+    const cb=el('input',{type:'checkbox',disabled:readOnly}); cb.checked=w.on; cb.onchange=()=>{w.on=cb.checked;changedTeam();};
+    const nm=el('input',{type:'text',class:'nm',value:w.name,disabled:readOnly}); nm.onchange=()=>{if(nm.value.trim()){w.name=nm.value.trim();changedTeam();}};
+    const hr=el('input',{type:'text',class:'hr',value:fmtH(w.sec),inputmode:'decimal',disabled:readOnly}); hr.onchange=()=>{const s=parseT(hr.value,'hm');if(s!=null&&s>0){w.sec=s;changedTeam();}else hr.value=fmtH(w.sec);};
+    wl.append(el('div',{class:'wk'+(w.on?'':' off')},cb,nm,hr,el('button',{class:'x edit','aria-label':'Quitar',onclick:()=>{team.workers=team.workers.filter(x=>x!==w);changedTeam();}},'×')));
+  }
+  const aw=activeWorkers(), T=aw.reduce((a,w)=>a+w.sec,0);
+  $('teamSum').replaceChildren(el('div',{class:'stats'},
+    el('div',{class:'stat'},el('b',{},aw.length),el('span',{},'personas hoy')),
+    el('div',{class:'stat'},el('b',{},fmtH(T)),el('span',{},'disponible')),
+    el('div',{class:'stat'},el('b',{},fmtH(tot)),el('span',{},'contentores'))));
+  // Reparto
+  const r=S.result, st=$('stale'); st.replaceChildren();
+  if(r&&S.resultKey!==inputKey()&&!readOnly) st.append(el('div',{class:'check bad'},'Los contentores o el equipo han cambiado. Vuelve a calcular.'));
+  if(!r&&!readOnly&&(!aw.length||!S.tasks.length)) st.append(el('p',{class:'hint'},!S.tasks.length?'Primero añade los contentores.':'Primero marca quién trabaja hoy en «Equipo».'));
+  const nflag=S.tasks.filter(t=>t.flag||t.sec==null).length;
+  if(!readOnly&&nflag) st.append(el('div',{class:'check bad'},'Hay '+nflag+(nflag===1?' contentor marcado':' contentores marcados')+' para revisar en «Contentores».'));
+  const sm=$('summary'); sm.replaceChildren();
+  const rw=$('resWorkers'); rw.replaceChildren(); const rl=$('resLeft'); rl.replaceChildren();
+  $('shareCard').classList.toggle('hidden',!r);
+  if(!r){ if(readOnly) sm.append(el('div',{class:'empty'},'Aún no hay reparto para este día.')); return; }
+  const leftSec=r.left.reduce((a,b)=>a+b.sec,0);
+  sm.append(el('div',{class:'stats',style:'margin-top:'+(readOnly?0:12)+'px'},
+    el('div',{class:'stat'},el('b',{},fmt(r.TOT)),el('span',{},'contentores')),
+    el('div',{class:'stat'},el('b',{},fmt(r.T)),el('span',{},'disponible')),
+    el('div',{class:'stat'},el('b',{},fmtSigned(r.T-r.TOT)),el('span',{},r.TOT>r.T?'falta':'sobra'))));
+  sm.append(el('div',{class:'banner'+(r.mode==='over'?' over':'')},
+    r.mode==='over'?('Hay más trabajo que horas. '+(r.left.length?((r.left.length===1?'Queda 1 contentor':'Quedan '+r.left.length+' contentores')+' sin hacer ('+fmt(leftSec)+').'):'Cabe todo usando hasta 10 min extra por persona.'))
+                   :('Sobran '+fmt(r.T-r.TOT)+'. El tiempo libre se reparte en proporción a las horas de cada persona.'+(r.left.length?' Aun así quedan '+r.left.length+' sin hacer (no caben).':''))));
+  for(const w of r.workers){
+    const d=w.load-w.sec, max=Math.max(w.sec,w.load)||1;
+    const bar=el('div',{class:'bar'},el('i',{style:'width:'+(Math.min(w.load,w.sec)/max*100)+'%'}),d>0?el('u',{style:'left:'+(w.sec/max*100)+'%;width:'+(d/max*100)+'%'}):null);
+    rw.append(el('div',{class:'card'},
+      el('div',{class:'w-head'},el('b',{},w.name),el('span',{},fmt(w.load)+' de '+fmtH(w.sec)+' · ',el('span',{class:'diff '+(d>0?'pos':'neg')},d>0?('+'+fmt(d)+' extra'):('libre '+fmt(-d))))),
+      bar,
+      w.items.length?w.items.map(it=>el('div',{class:'cont'},el('span',{},idNode(String(it.id))),el('span',{},fmt(it.sec)))):el('div',{class:'empty'},'Sin contentores')));
+  }
+  if(r.left.length) rl.append(el('div',{class:'card'},el('div',{class:'w-head'},el('b',{},'⏸️ Sin hacer'),el('span',{},r.left.length+' · '+fmt(leftSec))),
+    r.left.map(it=>el('div',{class:'cont'},el('span',{},idNode(String(it.id))),el('span',{},fmt(it.sec))))));
+}
+
+function show(v){for(const x of ['tareas','equipo','reparto']){$('v-'+x).classList.toggle('hidden',x!==v);$('tab-'+x).classList.toggle('on',x===v);} window.scrollTo(0,0);}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+$('date').onchange=()=>{if($('date').value) loadDate($('date').value);};
+
+// ---- Arranque ----
+function start(){
+  const shared=readLink();
+  if(shared){
+    readOnly=true; document.body.classList.add('ro','shared');
+    S=emptyDay(shared.date); S.result=shared.result;
+    const bar=$('sharedBar'); bar.classList.remove('hidden');
+    bar.replaceChildren(el('span',{},'Reparto del '+dateHuman(shared.date)),el('button',{class:'btn small',onclick:()=>{location.hash='';location.reload();}},'Abrir mi app'));
+    $('sync').textContent=''; render(); show('reparto'); return;
+  }
+  team=cleanTeam(lsGet('team'));
+  loadDate(todayStr());
+}
+start();
+window.addEventListener('hashchange',()=>location.reload());
+</script>
+</body></html>
