@@ -82,6 +82,24 @@ input[type=text],input[type=number]{font:inherit;padding:9px 10px;border:1px sol
 .shared nav,.shared .date{display:none}
 .prog{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:8px}
 .prog i{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:14px;padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.chip:active{background:var(--acc2)}
+details.card>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::after{content:"▾";color:var(--mut);transition:transform .2s}
+details.card:not([open])>summary::after{transform:rotate(-90deg)}
+details.truck[open]>summary{margin-bottom:4px}
+.sheet-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px;padding:8px 10px;border-radius:10px;background:var(--bg)}
+.wk2{border-top:1px solid var(--line)}
+.wk2:first-child{border-top:0}
+.wk2 .wk{border-top:0}
+.wk .nm{flex:1;min-width:0}
+span.nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wk-sub{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12px;color:var(--mut);padding:0 0 8px}
+.linkbtn{font:inherit;font-size:12px;border:0;background:none;color:var(--acc);text-decoration:underline;padding:2px 0;cursor:pointer}
+.linkbtn.strong{font-weight:700}
+.scanning .scanbtn{pointer-events:none;opacity:.45}
 </style>
 </head>
 <body>
@@ -101,51 +119,70 @@ input[type=text],input[type=number]{font:inherit;padding:9px 10px;border:1px sol
 <main id="main">
 
 <section id="v-tareas">
-  <div class="card edit" id="scanCard">
-    <h2>Escanear la hoja del día</h2>
-    <label class="btn pri wide" id="scanBtn">📷 Foto o PDF de la hoja
-      <input type="file" id="scanFile" accept="image/*,application/pdf,.pdf" multiple hidden>
-    </label>
-    <label class="chk"><input type="checkbox" id="replace" checked> Sustituir lo escaneado antes (lo añadido a mano se mantiene)</label>
-    <div id="scanStatus"></div>
-    <p class="hint">Haz la foto recta, con buena luz y sin sombras, con la tabla entera hasta la fila «Total». Vale un PDF de CamScanner. Se lee en el propio móvil (no se envía a ningún sitio) y tarda entre 10 y 60 segundos. Si hay varias páginas, elige todos los archivos a la vez o un PDF con todas.</p>
-  </div>
-
+  <div id="scanStatus"></div>
+  <div class="card" id="daySum"></div>
+  <div id="trucks"></div>
   <div class="card edit">
-    <h2>Añadir a mano</h2>
-    <div class="row">
-      <input type="text" id="mId" class="grow" inputmode="numeric" placeholder="Nº contentor">
-      <input type="text" id="mT" style="width:96px" inputmode="numeric" placeholder="0:45:00">
-    </div>
-    <div class="row" style="margin-top:8px">
-      <button class="btn grow" id="mAdd">Añadir</button>
-      <button class="btn grow hidden" id="prevBtn"></button>
-    </div>
-    <p class="hint" id="mHint">Tiempo en h:mm:ss (o mm:ss).</p>
+    <label class="btn pri wide scanbtn">🚚 ＋ Camión nuevo (foto o PDF)
+      <input type="file" id="newTruckFile" accept="image/*,application/pdf,.pdf" multiple hidden>
+    </label>
+    <p class="hint">Cada camión puede tener varias hojas y un solo «Total». Elige todas las hojas del camión a la vez (o un PDF con todas) y añade más después con «＋ Hoja». Haz la foto recta, con buena luz; vale un PDF de CamScanner. Se lee en el propio móvil y tarda unos 10–60 s por hoja.</p>
   </div>
 
   <div class="card">
-    <div class="row" style="justify-content:space-between">
-      <h2 style="margin:0" id="listTitle">Contentores</h2>
-      <button class="btn small edit" id="clearAll">Borrar todo</button>
+    <h2>A mano / del día anterior</h2>
+    <div class="edit">
+      <div class="row">
+        <input type="text" id="mId" class="grow" inputmode="numeric" placeholder="Nº contentor">
+        <input type="text" id="mT" style="width:96px" inputmode="numeric" placeholder="0:45:00">
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn grow" id="mAdd">Añadir</button>
+        <button class="btn grow hidden" id="prevBtn"></button>
+      </div>
+      <p class="hint" id="mHint">Tiempo en h:mm:ss (o mm:ss).</p>
     </div>
-    <div id="sheetCheck"></div>
-    <div class="list" id="taskList" style="margin-top:6px"></div>
+    <div class="list" id="manualList" style="margin-top:6px"></div>
   </div>
 </section>
 
 <section id="v-equipo" class="hidden">
   <div class="card">
-    <h2>¿Quién trabaja hoy?</h2>
-    <div class="list" id="wkList"></div>
-    <div class="row edit" style="margin-top:10px">
-      <input type="text" id="wName" class="grow" placeholder="Nombre">
-      <input type="text" id="wH" style="width:76px" inputmode="decimal" placeholder="8:00">
-      <button class="btn" id="wAdd">Añadir</button>
+    <h2>Trabajan hoy</h2>
+    <div class="list" id="todayList"></div>
+    <div class="edit">
+      <div id="chipsWrap" style="margin-top:10px">
+        <div class="hint" style="margin:0 0 6px">De la plantilla, toca para añadir:</div>
+        <div class="chips" id="chips"></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <input type="text" id="addName" class="grow" placeholder="Buscar o escribir nombre" autocomplete="off">
+        <button class="btn" id="addBtn">Añadir</button>
+      </div>
+      <div id="addHint"></div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn grow" id="extBtn">＋ Externo</button>
+        <button class="btn grow" id="copyPrevTeam">Equipo del último día</button>
+      </div>
+      <p class="hint">El tiempo de hoy se puede cambiar sin tocar el habitual de la plantilla. Los externos solo cuentan para hoy.</p>
     </div>
-    <p class="hint">Marca a quien trabaja hoy y ajusta sus horas (h:mm). La lista se guarda para otros días.</p>
   </div>
   <div class="card" id="teamSum"></div>
+  <details class="card edit" id="plantCard">
+    <summary><b id="plantTitle">Plantilla</b><span class="hint" style="margin:0"> · nombres y tiempo habitual</span></summary>
+    <div class="list" id="plantList" style="margin-top:10px"></div>
+    <div class="row" style="margin-top:10px">
+      <input type="text" id="pName" class="grow" placeholder="Nombre">
+      <input type="text" id="pH" style="width:76px" inputmode="decimal" placeholder="8:00">
+      <button class="btn" id="pAdd">Añadir</button>
+    </div>
+    <h2 style="margin-top:18px">Copia de seguridad</h2>
+    <div class="row">
+      <button class="btn grow" id="exportBtn">Exportar copia</button>
+      <label class="btn grow">Importar copia<input type="file" id="importFile" accept=".json,application/json" hidden></label>
+    </div>
+    <div id="backupHint" class="hint">Guarda la plantilla y el historial en un archivo, por si cambias de móvil o borras el navegador.</div>
+  </details>
 </section>
 
 <section id="v-reparto" class="hidden">
@@ -242,6 +279,7 @@ function binarize(gray,w,h,mode){
   acc=0; for(let v=255;v>=0;v--){acc+=hist[v]; if(acc>n*0.01){hi=v;break}}
   const g=new Uint8ClampedArray(n), sc=255/Math.max(1,hi-lo);
   for(let i=0;i<n;i++) g[i]=(gray[i]-lo)*sc;
+  if(mode==='gray') return g; // solo gris con contraste
   if(mode!=='adaptive'){ // Otsu global
     const hs=new Uint32Array(256); for(let i=0;i<n;i++) hs[g[i]]++;
     let sum=0; for(let v=0;v<256;v++) sum+=v*hs[v];
@@ -278,9 +316,12 @@ function parseSheet(words){
   if(!items.length) return {rows:[],subtotal:null,grand:null};
   const hMed=items.map(i=>i.h).sort((a,b)=>a-b)[Math.floor(items.length/2)];
   // agrupar por fila (y parecida)
-  items.sort((a,b)=>a.y-b.y);
+  // las etiquetas «Subtotal»/«Total» van aparte (la cabecera también dice «Total»)
+  const labels=items.filter(i=>i.k==='sub'||i.k==='tot');
+  const data=items.filter(i=>i.k==='t'||i.k==='id');
+  data.sort((a,b)=>a.y-b.y);
   const lines=[];
-  for(const it of items){
+  for(const it of data){
     const L=lines[lines.length-1];
     if(L&&Math.abs(it.y-L.y)<hMed*0.9){L.items.push(it);L.y=(L.y*(L.items.length-1)+it.y)/L.items.length;}
     else lines.push({y:it.y,items:[it]});
@@ -320,17 +361,32 @@ function parseSheet(words){
     return {id:r.id,y:r.y,total:tot?tot.v:null,repo:others.length?others[0].v:null,auto:others.length>1?others[1].v:0,n:r.times.length};
   });
   // totales finales: líneas con tiempos debajo de la última fila
-  const below=timeLines.filter(l=>l.y>lastIdY+hMed*0.8);
+  // filas de totales debajo de la última fila: «Subtotal» y/o «Total»
+  const below=lines.filter(l=>l.y>lastIdY+hMed*0.8&&l.items.some(i=>i.k==='t'));
   let subtotal=null,grand=null;
   if(below.length){
     const rt=l=>l.items.filter(i=>i.k==='t').sort((a,b)=>b.x-a.x)[0].v;
-    subtotal=rt(below[0]); grand=rt(below[below.length-1]);
+    const lab=l=>{ // etiqueta en la misma línea o muy cerca
+      const near=labels.filter(m=>Math.abs(m.y-l.y)<hMed*1.2);
+      return near.some(i=>i.k==='sub')?'sub':near.some(i=>i.k==='tot')?'tot':'';
+    };
+    const labelled=below.map(l=>({l,k:lab(l)}));
+    if(labelled.some(x=>x.k)){
+      const t=labelled.filter(x=>x.k==='tot').pop(), sb=labelled.find(x=>x.k==='sub');
+      if(t) grand=rt(t.l); if(sb) subtotal=rt(sb.l);
+      if(!t&&!sb) grand=rt(below[below.length-1]);
+    } else {
+      grand=rt(below[below.length-1]); if(below.length>1) subtotal=rt(below[0]);
+    }
   }
   return {rows:out,subtotal,grand};
 }
 // Une trozos de una misma palabra que el OCR separó (p. ej. "00:" "39:" "21")
 function mergeTokens(words,T){
-  const ws=words.filter(w=>String(w.t||'').trim()).map(w=>({t:String(w.t).trim(),x0:w.x0,x1:w.x1,y0:w.y0,y1:w.y1}));
+  let ws=words.filter(w=>String(w.t||'').trim()).map(w=>({t:String(w.t).trim(),x0:w.x0,x1:w.x1,y0:w.y0,y1:w.y1}));
+  // fuera "palabras" gigantes (bloques oscuros, bordes) que el lector confunde con texto
+  const hs=ws.map(w=>w.y1-w.y0).sort((a,b)=>a-b), hm=hs[Math.floor(hs.length/2)]||20;
+  ws=ws.filter(w=>w.y1-w.y0<=hm*2.5||/\d{6,}|\d[:;.]\d\d[:;.]\d/.test(w.t.replace(/[Oo]/g,'0')));
   ws.sort((a,b)=>(a.y0+a.y1)-(b.y0+b.y1));
   const lines=[];
   for(const w of ws){const y=(w.y0+w.y1)/2,h=w.y1-w.y0;const L=lines.find(l=>Math.abs(l.y-y)<Math.max(h,l.h)*0.5);if(L){L.ws.push(w)}else lines.push({y,h,ws:[w]});}
@@ -343,6 +399,7 @@ function mergeTokens(words,T){
       for(let j=i+1;j<L.ws.length&&j<=i+3;j++){
         const nx=L.ws[j], h=Math.max(cur.y1-cur.y0,nx.y1-nx.y0);
         if(nx.x0-cur.x1>h*0.8) break;
+        if(!clean(nx.t)) break;
         const c=clean(cur.t)+clean(nx.t);
         if(T.test(c)||/^\d{1,2}[:;.,](\d{2}[:;.,]?)?\d{0,2}$/.test(c)||(/^\d+$/.test(c)&&/^\d{4,}$/.test(clean(cur.t)))){
           cur={t:c,x0:cur.x0,x1:nx.x1,y0:Math.min(cur.y0,nx.y0),y1:Math.max(cur.y1,nx.y1)}; i=j;
@@ -416,10 +473,16 @@ function combinePasses(passes,hint){
   const seen=new Set(), out=[]; for(const r of rows){ if(r.good&&seen.has(r.id)) continue; seen.add(r.id); out.push(r); }
   return {rows:out,grand:vote(passes.map(p=>p.grand)),subtotal:vote(passes.map(p=>p.subtotal)),idLen:L,useCheck,prefix:useCheck?P:''};
 }
+// Una hoja está bien leída si todos los números pasan el control y los tiempos cuadran
+// (con su Total o Subtotal si lo tiene; si no, fila a fila)
 function sheetOk(c){
-  if(!c.rows.length||c.grand==null) return false;
+  if(!c.rows.length) return false;
   if(c.rows.some(r=>r.total==null||!r.good)) return false;
-  return c.rows.reduce((a,r)=>a+r.total,0)===c.grand;
+  const sum=c.rows.reduce((a,r)=>a+r.total,0);
+  // con Total/Subtotal que cuadra: perfecto; si no (p. ej. el Total es de todo el camión), basta con que cada fila cuadre
+  if(c.grand!=null&&(sum===c.grand||c.subtotal===sum)) return true;
+  if(c.grand==null&&c.subtotal!=null&&sum===c.subtotal) return true;
+  return c.rows.every(r=>r.consistent);
 }
 // ---- Utilidades ----
 const $=id=>document.getElementById(id);
@@ -444,45 +507,6 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 
-
-// ---- Estado (se guarda en este móvil) ----
-let S=emptyDay(todayStr());
-let team={workers:[]};
-let readOnly=false, prevLeft=null;
-function emptyDay(date){return {date,tasks:[],sheetTotal:null,result:null,resultKey:null};}
-function cleanDay(d,date){
-  const o=emptyDay(date);
-  if(d&&Array.isArray(d.tasks)) o.tasks=d.tasks.filter(t=>t&&t.id!=null).map(t=>({k:String(t.k||uid()),id:String(t.id).slice(0,40),sec:Number.isFinite(+t.sec)&&t.sec!==null?Math.max(0,Math.round(+t.sec)):null,src:t.src==='foto'?'foto':'manual',flag:t.flag?String(t.flag).slice(0,160):'',from:t.from?String(t.from).slice(0,10):undefined}));
-  if(d&&d.sheetTotal!=null&&Number.isFinite(+d.sheetTotal)) o.sheetTotal=+d.sheetTotal;
-  if(d&&d.result&&Array.isArray(d.result.workers)) o.result=d.result;
-  if(d&&typeof d.resultKey==='string') o.resultKey=d.resultKey;
-  return o;
-}
-function cleanTeam(d){return {workers:(d&&Array.isArray(d.workers)?d.workers:[]).filter(w=>w&&w.name).map(w=>({k:String(w.k||uid()),name:String(w.name).slice(0,40),sec:Number.isFinite(+w.sec)?+w.sec:28800,on:!!w.on}))};}
-function dayData(){return {date:S.date,tasks:S.tasks,sheetTotal:S.sheetTotal,result:S.result,resultKey:S.resultKey};}
-let storageOk=true;
-function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){storageOk=false;$('sync').textContent='⚠ No se puede guardar en este navegador (¿modo privado?)';}}
-function changedDay(){if(!readOnly) save('day:'+S.date,dayData());render();}
-function changedTeam(){if(!readOnly) save('team',team);render();}
-function loadDate(date){S=cleanDay(lsGet('day:'+date),date);$('date').value=date;render();checkPrev();}
-
-// ---- Contentores sin hacer del último día guardado ----
-function checkPrev(){
-  prevLeft=null; $('prevBtn').classList.add('hidden'); if(readOnly) return;
-  let keys=[]; try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i); if(k&&k.startsWith('day:')&&k.slice(4)<S.date) keys.push(k);}}catch(e){return}
-  keys.sort(); const k=keys.pop(); if(!k) return;
-  const d=cleanDay(lsGet(k),k.slice(4));
-  const have=new Set(S.tasks.map(t=>t.id));
-  const todo=(d.result&&Array.isArray(d.result.left)?d.result.left:[]).filter(x=>x&&x.id&&!have.has(String(x.id)));
-  if(!todo.length) return;
-  prevLeft={date:d.date,items:todo};
-  const b=$('prevBtn'); b.textContent='＋ '+todo.length+' sin hacer del '+dateHuman(d.date); b.classList.remove('hidden');
-}
-$('prevBtn').onclick=()=>{
-  if(!prevLeft) return;
-  for(const x of prevLeft.items) S.tasks.push({k:uid(),id:String(x.id),sec:Math.round(+x.sec)||0,src:'manual',flag:'',from:prevLeft.date});
-  prevLeft=null; $('prevBtn').classList.add('hidden'); changedDay();
-};
 
 // ---- Lectura de la foto (OCR gratuito en el propio móvil, Tesseract.js) ----
 let tessP=null;
@@ -538,18 +562,24 @@ function skewAngle(img){
   const c0=best; for(let a=c0-0.4;a<=c0+0.41;a+=0.1) test(Math.round(a*10)/10);
   return best;
 }
-async function grayOf(file){
+// Prepara la imagen: carga y mide la inclinación una vez; cada tamaño se calcula desde el original
+async function prepImage(file){
   const img=await loadImage(file);
-  const ang=skewAngle(img);
-  const iw=Math.min(2800,Math.max(img.width,2400)), sc=iw/img.width, ih=Math.round(img.height*sc);
+  return {img,ang:skewAngle(img),W0:Math.min(2800,Math.max(img.width,2400)),cache:{}};
+}
+function grayAt(P,fct){
+  if(P.cache[fct]) return P.cache[fct];
+  const img=P.img, ang=P.ang;
+  const iw=Math.round(P.W0*fct), sc=iw/img.width, ih=Math.round(img.height*sc);
   const r=Math.abs(ang)*Math.PI/180, tw=Math.ceil(iw*Math.cos(r)+ih*Math.sin(r)), th=Math.ceil(iw*Math.sin(r)+ih*Math.cos(r));
   const c=document.createElement('canvas'); c.width=tw; c.height=th;
   const x=c.getContext('2d',{willReadFrequently:true});
+  x.imageSmoothingEnabled=true; x.imageSmoothingQuality='high';
   x.fillStyle='#fff'; x.fillRect(0,0,tw,th);
   x.translate(tw/2,th/2); x.rotate(ang*Math.PI/180); x.drawImage(img,-iw/2,-ih/2,iw,ih);
   const d=x.getImageData(0,0,tw,th).data, g=new Uint8ClampedArray(tw*th);
   for(let i=0,j=0;j<g.length;i+=4,j++) g[j]=(d[i]*299+d[i+1]*587+d[i+2]*114)/1000;
-  return {g,w:tw,h:th,ang};
+  return (P.cache={[fct]:{g,w:tw,h:th}})[fct]; // guarda solo el último tamaño (memoria)
 }
 function binCanvas(G,mode){
   const b=binarize(G.g,G.w,G.h,mode);
@@ -558,63 +588,159 @@ function binCanvas(G,mode){
   for(let i=0,j=0;j<b.length;i+=4,j++){im.data[i]=im.data[i+1]=im.data[i+2]=b[j];im.data[i+3]=255;}
   x.putImageData(im,0,0); return c;
 }
+// ---- Estado (se guarda en este móvil) ----
+// Día: camiones (con hojas), contentores, quién trabaja hoy y el reparto.
+let S=emptyDay(todayStr());
+let plant={workers:[]};               // plantilla: {k,name,sec}
+let readOnly=false, prevLeft=null, scanning=false;
+const openTrucks=new Set();
+function emptyDay(date){return {date,trucks:[],tasks:[],today:[],result:null,resultKey:null};}
+const num=v=>v!=null&&v!==''&&Number.isFinite(+v)?+v:null;
+function cleanDay(d,date){
+  const o=emptyDay(date); if(!d||typeof d!=='object') return o;
+  o.trucks=(Array.isArray(d.trucks)?d.trucks:[]).filter(t=>t&&t.k).map(t=>({k:String(t.k),sheets:(Array.isArray(t.sheets)?t.sheets:[]).filter(s=>s&&s.k).map(s=>({k:String(s.k),total:num(s.total),subtotal:num(s.subtotal)}))}));
+  const tk=new Set(o.trucks.map(t=>t.k)), sk=new Set(o.trucks.flatMap(t=>t.sheets.map(s=>s.k)));
+  o.tasks=(Array.isArray(d.tasks)?d.tasks:[]).filter(t=>t&&t.id!=null).map(t=>({k:String(t.k||uid()),id:String(t.id).slice(0,40),sec:num(t.sec)==null?null:Math.max(0,Math.round(+t.sec)),src:t.src==='foto'?'foto':'manual',flag:t.flag?String(t.flag).slice(0,200):'',truck:tk.has(t.truck)?t.truck:null,sheet:sk.has(t.sheet)?t.sheet:null,from:t.from?String(t.from).slice(0,10):undefined}));
+  // versión anterior: un solo bloque escaneado sin camiones
+  if(!o.trucks.length&&o.tasks.some(t=>t.src==='foto')){
+    const tr={k:uid(),sheets:[{k:uid(),total:num(d.sheetTotal),subtotal:null}]}; o.trucks.push(tr);
+    o.tasks.forEach(t=>{if(t.src==='foto'){t.truck=tr.k;t.sheet=tr.sheets[0].k;}});
+  }
+  o.tasks.forEach(t=>{if(!t.truck) t.sheet=null;});
+  o.today=(Array.isArray(d.today)?d.today:[]).filter(w=>w&&w.name).map(w=>({k:String(w.k||uid()),wid:w.wid?String(w.wid):null,name:String(w.name).slice(0,40),sec:num(w.sec)||0,ext:!!w.ext}));
+  if(d.result&&Array.isArray(d.result.workers)) o.result=d.result;
+  if(typeof d.resultKey==='string') o.resultKey=d.resultKey;
+  return o;
+}
+function cleanPlant(d){return {workers:(d&&Array.isArray(d.workers)?d.workers:[]).filter(w=>w&&w.name).map(w=>({k:String(w.k||uid()),name:String(w.name).slice(0,40),sec:num(w.sec)||28800}))};}
+function dayData(){return {v:2,date:S.date,trucks:S.trucks,tasks:S.tasks,today:S.today,result:S.result,resultKey:S.resultKey};}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){$('sync').textContent='⚠ No se puede guardar en este navegador (¿modo privado o memoria llena?)';}}
+function changedDay(){if(!readOnly) save('day:'+S.date,dayData());render();}
+function changedPlant(){save('plantilla',plant);render();}
+function dayKeys(){const ks=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&/^day:\d{4}-\d{2}-\d{2}$/.test(k))ks.push(k);}}catch(e){}return ks.sort();}
+function prevDays(){return dayKeys().filter(k=>k.slice(4)<S.date).reverse().map(k=>cleanDay(lsGet(k),k.slice(4)));}
+function loadDate(date){S=cleanDay(lsGet('day:'+date),date);$('date').value=date;openTrucks.clear();S.trucks.forEach(t=>{const tt=t.sheets.filter(x=>x.total!=null),ts=S.tasks.filter(x=>x.truck===t.k);const ok=tt.length===1&&tt[0].total===ts.reduce((a,x)=>a+(x.sec||0),0)&&!ts.some(x=>x.flag||x.sec==null);if(!ok)openTrucks.add(t.k);});$('scanStatus').replaceChildren();render();checkPrev();}
+const truckNo=k=>S.trucks.findIndex(t=>t.k===k)+1;
+function confirmBtn(label,action,cls){
+  const b=el('button',{class:'btn small '+(cls||'')},label);
+  b.onclick=()=>{if(b.dataset.c){action();}else{b.dataset.c=1;b.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{delete b.dataset.c;b.textContent=label;},3000);}};
+  return b;
+}
+
+// ---- Contentores sin hacer del último día guardado ----
+function checkPrev(){
+  prevLeft=null; $('prevBtn').classList.add('hidden'); if(readOnly) return;
+  const d=prevDays().find(d=>d.result); if(!d) return;
+  const have=new Set(S.tasks.map(t=>t.id));
+  const todo=(Array.isArray(d.result.left)?d.result.left:[]).filter(x=>x&&x.id&&!have.has(String(x.id)));
+  if(!todo.length) return;
+  prevLeft={date:d.date,items:todo};
+  const b=$('prevBtn'); b.textContent='＋ '+todo.length+' sin hacer del '+dateHuman(d.date); b.classList.remove('hidden');
+}
+$('prevBtn').onclick=()=>{
+  if(!prevLeft) return;
+  for(const x of prevLeft.items) S.tasks.push({k:uid(),id:String(x.id),sec:Math.round(+x.sec)||0,src:'manual',flag:'',truck:null,sheet:null,from:prevLeft.date});
+  prevLeft=null; $('prevBtn').classList.add('hidden'); changedDay();
+};
+
+// ---- Escaneo: cada foto o página de PDF es una hoja de un camión ----
 let scanStop=false;
-async function scan(files){
+// opts: {truck:k} añade hojas a ese camión; {truck:null} crea camión nuevo; {sheet:k} vuelve a leer esa hoja
+async function scan(files,opts){
+  if(scanning) return;
+  scanning=true; document.body.classList.add('scanning');
   const box=$('scanStatus'); box.replaceChildren();
   const status=el('span',{},'Preparando…'), bar=el('i'), stop=el('button',{class:'btn small'},'Parar');
-  box.append(el('div',{class:'busy'},el('div',{class:'spin'}),el('span',{class:'grow'},status),stop),el('div',{class:'prog'},bar));
-  $('scanBtn').classList.add('hidden'); scanStop=false; stop.onclick=()=>{scanStop=true;status.textContent='Parando…';};
-  const plan=[['global','11'],['adaptive','11'],['global','6'],['adaptive','6']];
-  let worker=null, combined=null, failed=null, pageResults=[];
+  box.append(el('div',{class:'card'},el('div',{class:'busy',style:'margin:0'},el('div',{class:'spin'}),el('span',{class:'grow'},status),stop),el('div',{class:'prog'},bar)));
+  box.scrollIntoView({behavior:'smooth',block:'start'});
+  scanStop=false; stop.onclick=()=>{scanStop=true;status.textContent='Parando…';};
+  // intentos: [método, modo de página, escala]; se para en cuanto la hoja cuadra
+  const plan=[['global','11',1],['global','11',0.75],['adaptive','11',1],['gray','11',0.75],['global','6',1.15],['adaptive','6',0.75]];
+  let worker=null, failed=null; const pages=[];
   try{
     status.textContent='Cargando el lector (solo la primera vez tarda más)…';
     await loadTesseract();
-    const srcs=[]; for(const f of files){ if(isPdf(f)){ status.textContent='Abriendo el PDF…'; srcs.push(...await pdfPages(f)); } else srcs.push(f); }
-    files=srcs;
+    let srcs=[]; for(const f of files){ if(isPdf(f)){ status.textContent='Abriendo el PDF…'; srcs.push(...await pdfPages(f)); } else srcs.push(f); }
+    if(opts.sheet) srcs=srcs.slice(0,1);
     let cur=0;
     worker=await Tesseract.createWorker('eng',1,{logger:m=>{if(m.status==='recognizing text') bar.style.width=Math.round((cur+m.progress)/plan.length*100)+'%';}});
-    for(let fi=0;fi<files.length&&!scanStop;fi++){
-      const G=await grayOf(files[fi]); const passes=[]; let c=null;
+    for(let fi=0;fi<srcs.length&&!scanStop;fi++){
+      const PI=await prepImage(srcs[fi]); const passes=[]; let c=null, prevN=0;
       for(let pi=0;pi<plan.length&&!scanStop;pi++){
-        cur=pi; const [mode,psm]=plan[pi];
-        status.textContent=(files.length>1?'Página '+(fi+1)+'/'+files.length+' · ':'')+(pi===0?'Leyendo la tabla…':'Repasando la lectura (intento '+(pi+1)+' de '+plan.length+')…');
+        cur=pi; const [mode,psm,fct]=plan[pi];
+        status.textContent=(srcs.length>1?'Hoja '+(fi+1)+' de '+srcs.length+' · ':'')+(pi===0?'Leyendo…':'Repasando (intento '+(pi+1)+' de '+plan.length+')…');
         await worker.setParameters({tessedit_pageseg_mode:psm});
-        const {data}=await worker.recognize(binCanvas(G,mode),{},{blocks:true});
-        const words=[]; for(const bl of data.blocks||[]) for(const p of bl.paragraphs) for(const l of p.lines) for(const wd of l.words) words.push({t:wd.text,...wd.bbox});
+        const {data}=await worker.recognize(binCanvas(grayAt(PI,fct),mode),{},{blocks:true});
+        const k=1/fct, words=[]; for(const bl of data.blocks||[]) for(const p of bl.paragraphs) for(const l of p.lines) for(const wd of l.words) words.push({t:wd.text,x0:wd.bbox.x0*k,x1:wd.bbox.x1*k,y0:wd.bbox.y0*k,y1:wd.bbox.y1*k});
         passes.push(parseSheet(words)); c=combinePasses(passes,lsGet('prefix')||'3871933710');
-        if(sheetOk(c)) break;
+        // Parar: si la hoja cuadra con su propio Total, ya; si no hay con qué comprobar, cuando otro intento
+        // a distinto tamaño no encuentra filas nuevas (así no se pierden filas sin avisar)
+        const sum=c.rows.reduce((a,r)=>a+(r.total||0),0), n=c.rows.length;
+        const verified=sheetOk(c)&&c.grand!=null&&(c.grand===sum||c.subtotal===sum);
+        if(verified||(sheetOk(c)&&pi>=1&&n<=prevN)) break;
+        prevN=Math.max(prevN,n);
       }
-      if(c){ pageResults.push(c); if(c.prefix&&c.prefix.length>=8&&c.rows.filter(r=>r.good).length>=3) save('prefix',c.prefix); }
+      if(c){ pages.push(c); if(c.prefix&&c.prefix.length>=8&&c.rows.filter(r=>r.good).length>=3) save('prefix',c.prefix); }
     }
   }catch(e){ failed=e&&e.message==='net'?'net':'err'; }
   try{ if(worker) await worker.terminate(); }catch(e){}
-  $('scanBtn').classList.remove('hidden'); box.replaceChildren();
-  if(failed&&!pageResults.length){
-    box.append(el('div',{class:'check bad'},failed==='net'?'No se pudo descargar el lector. Hace falta internet. Inténtalo de nuevo.':'No se pudo leer el archivo. Prueba con otra foto o PDF, o añade a mano.')); return;
+  scanning=false; document.body.classList.remove('scanning'); box.replaceChildren();
+  const msg=(cls,...k)=>box.append(el('div',{class:'check '+cls,style:'margin:0 0 12px'},...k));
+  if(!pages.length){
+    msg('bad',failed==='net'?'No se pudo descargar el lector. Hace falta internet. Inténtalo de nuevo.':failed?'No se pudo leer el archivo. Prueba con otra foto o PDF, o añade a mano.':'Lectura cancelada.');
+    render(); return;
   }
-  if(!pageResults.length){box.append(el('div',{class:'check bad'},'Lectura cancelada.'));return;}
-  // juntar páginas
-  const rows=[], seen=new Set(); let grand=null, sub=null;
-  for(const c of pageResults){
+  // camión de destino
+  let tr;
+  if(opts.sheet){ tr=S.trucks.find(t=>t.sheets.some(s=>s.k===opts.sheet)); }
+  else if(opts.truck){ tr=S.trucks.find(t=>t.k===opts.truck); }
+  if(!tr){ tr={k:uid(),sheets:[]}; S.trucks.push(tr); }
+  openTrucks.add(tr.k);
+  const hadTotal=tr.sheets.some(s=>s.total!=null&&s.k!==opts.sheet);
+  if(opts.sheet) S.tasks=S.tasks.filter(t=>t.sheet!==opts.sheet);
+  const have=new Map(S.tasks.map(t=>[t.id,t]));
+  let added=0, dup=[], newTotal=false, emptyPages=0;
+  for(const c of pages){
+    let sh;
+    if(opts.sheet){ sh=tr.sheets.find(s=>s.k===opts.sheet); sh.total=c.grand; sh.subtotal=c.subtotal; }
+    else { sh={k:uid(),total:c.grand,subtotal:c.subtotal}; tr.sheets.push(sh); }
+    if(c.grand!=null) newTotal=true;
+    if(!c.rows.length) emptyPages++;
     for(const r of c.rows){
-      if(!r.id||seen.has(r.id)) continue; seen.add(r.id);
+      if(!r.id) continue;
+      if(have.has(r.id)){ const o=have.get(r.id); dup.push(o.truck?('Camión '+truckNo(o.truck)):'a mano'); continue; }
       const flags=[];
       if(!r.good) flags.push(r.id.length!==c.idLen?'número dudoso ('+r.id.length+' cifras, lo normal: '+c.idLen+')':'número mal leído (el dígito de control no cuadra)');
       if(r.total==null) flags.push('no se leyó el tiempo total');
       else if(r.repo!=null&&r.repo+(r.auto||0)!==r.total) flags.push('reposición + autocolante ('+fmt(r.repo+(r.auto||0))+') no coincide con el total');
-      rows.push({k:uid(),id:r.id,sec:r.total,src:'foto',flag:flags.join('; ')});
+      const t={k:uid(),id:r.id,sec:r.total,src:'foto',flag:flags.join('; '),truck:tr.k,sheet:sh.k};
+      S.tasks.push(t); have.set(r.id,t); added++;
     }
-    if(c.grand!=null) grand=c.grand; if(c.subtotal!=null) sub=c.subtotal;
   }
-  if($('replace').checked) S.tasks=S.tasks.filter(t=>t.src!=='foto');
-  const have=new Set(S.tasks.map(t=>t.id)); let dup=0;
-  for(const r of rows){ if(have.has(r.id)){dup++;continue} S.tasks.push(r); }
-  S.sheetTotal=grand!=null?grand:sub;
   changedDay();
-  const n=rows.length-dup;
-  box.append(el('div',{class:'check '+(n?'ok':'bad')},n?('Leídos '+n+' contentores'+(dup?' ('+dup+' ya estaban)':'')+'. Mira la comprobación con el Total de abajo.'):'No se encontró ninguna fila. Prueba con una foto más recta y con más luz.'));
+  const n=truckNo(tr.k);
+  msg(added?'ok':'bad',(opts.sheet?'Camión '+n+': hoja leída de nuevo, ':'Camión '+n+': '+pages.length+(pages.length===1?' hoja':' hojas')+', ')+added+' contentores.'
+     +(dup.length?' '+dup.length+(dup.length===1?' ya estaba':' ya estaban')+' ('+[...new Set(dup)].join(', ')+') y no se han contado otra vez.':'')
+     +(emptyPages?' '+emptyPages+(emptyPages===1?' hoja sin filas: revisa la foto.':' hojas sin filas: revisa las fotos.'):''));
+  if(newTotal&&hadTotal){
+    const totals=tr.sheets.filter(s=>s.total!=null).length;
+    if(totals>1) msg('bad','Esta hoja trae un «Total» y el Camión '+n+' ya tenía otro: probablemente es de otro camión. Usa «Separar» en el camión para moverla.');
+  }
 }
-$('scanFile').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length) scan(f);};
+function fileInput(multiple,onFiles){
+  const i=el('input',{type:'file',accept:'image/*,application/pdf,.pdf',hidden:true,multiple:multiple});
+  i.onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length) onFiles(f);};
+  return i;
+}
+$('newTruckFile').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length) scan(f,{truck:null});};
+// mover las hojas que van después de la primera con «Total» a un camión nuevo
+function splitTruck(tr){
+  const f=tr.sheets.findIndex(s=>s.total!=null); if(f<0||f>=tr.sheets.length-1) return;
+  const moved=tr.sheets.splice(f+1), nt={k:uid(),sheets:moved}, ks=new Set(moved.map(s=>s.k));
+  S.trucks.splice(S.trucks.indexOf(tr)+1,0,nt); openTrucks.add(nt.k);
+  S.tasks.forEach(t=>{if(ks.has(t.sheet)) t.truck=nt.k;});
+  changedDay();
+}
 
 // ---- Entrada manual ----
 $('mT').oninput=()=>{const s=parseT($('mT').value,'ms');$('mHint').textContent=$('mT').value?(s==null?'Formato no válido. Usa h:mm:ss o mm:ss.':'= '+fmt(s)):'Tiempo en h:mm:ss (o mm:ss).';};
@@ -622,37 +748,86 @@ $('mAdd').onclick=()=>{
   const id=$('mId').value.replace(/\s/g,''), s=parseT($('mT').value,'ms');
   if(!id){$('mHint').textContent='Escribe el número del contentor.';return}
   if(s==null||s<=0){$('mHint').textContent='Escribe un tiempo válido (h:mm:ss o mm:ss).';return}
-  if(S.tasks.some(t=>t.id===id)){$('mHint').textContent='Ese contentor ya está en la lista.';return}
+  const o=S.tasks.find(t=>t.id===id);
+  if(o){$('mHint').textContent='Ese contentor ya está en la lista'+(o.truck?' (Camión '+truckNo(o.truck)+')':'')+'.';return}
   const bad=id.length===18&&!checkDigitOk(id);
-  S.tasks.push({k:uid(),id,sec:s,src:'manual',flag:bad?'número mal escrito (el dígito de control no cuadra)':''});
+  S.tasks.push({k:uid(),id,sec:s,src:'manual',flag:bad?'número mal escrito (el dígito de control no cuadra)':'',truck:null,sheet:null});
   $('mId').value='';$('mT').value='';$('mHint').textContent=bad?'Añadido, pero revisa el número: el dígito de control no cuadra.':'Añadido ✓';changedDay();
 };
-$('clearAll').onclick=()=>{
-  const b=$('clearAll');
-  if(b.dataset.c){S.tasks=[];S.sheetTotal=null;delete b.dataset.c;b.textContent='Borrar todo';changedDay();}
-  else{b.dataset.c=1;b.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{delete b.dataset.c;b.textContent='Borrar todo'},3000);}
-};
 
-// ---- Equipo ----
-$('wAdd').onclick=()=>{
-  const name=$('wName').value.trim(), s=parseT($('wH').value||'8','hm');
+// ---- Equipo: hoy, externos y plantilla ----
+const norm=s=>s.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+function inToday(name){return S.today.some(w=>norm(w.name)===norm(name));}
+function addFromPlant(w){ if(S.today.some(x=>x.wid===w.k)) return; S.today.push({k:uid(),wid:w.k,name:w.name,sec:w.sec,ext:false}); changedDay(); }
+function addExternal(name){
+  let n=name&&name.trim();
+  if(!n){let i=1;while(inToday('Externo '+i))i++;n='Externo '+i;}
+  if(inToday(n)){$('addHint').replaceChildren(el('p',{class:'hint'},n+' ya está en la lista de hoy.'));return;}
+  S.today.push({k:uid(),wid:null,name:n,sec:lsGet('extSec')||28800,ext:true}); changedDay();
+}
+$('addBtn').onclick=()=>{
+  const name=$('addName').value.trim(), hint=$('addHint'); hint.replaceChildren();
+  if(!name) return;
+  const w=plant.workers.find(w=>norm(w.name)===norm(name));
+  if(w){ if(S.today.some(x=>x.wid===w.k)){hint.append(el('p',{class:'hint'},w.name+' ya está en la lista de hoy.'));return;} addFromPlant(w); $('addName').value=''; renderChips(); return; }
+  if(inToday(name)){hint.append(el('p',{class:'hint'},name+' ya está en la lista de hoy.'));return;}
+  hint.append(el('div',{class:'check',style:'background:var(--bg)'},'«'+name+'» no está en la plantilla.',
+    el('div',{class:'row',style:'margin-top:8px'},
+      el('button',{class:'btn small grow',onclick:()=>{const w={k:uid(),name,sec:parseT($('pH').value,'hm')||28800};plant.workers.push(w);save('plantilla',plant);addFromPlant(w);$('addName').value='';hint.replaceChildren();}},'Crear en plantilla'),
+      el('button',{class:'btn small grow',onclick:()=>{addExternal(name);$('addName').value='';hint.replaceChildren();}},'Externo (solo hoy)'))));
+};
+$('addName').oninput=renderChips;
+$('addName').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('addBtn').click();}};
+$('extBtn').onclick=()=>addExternal('');
+$('copyPrevTeam').onclick=()=>{
+  const d=prevDays().find(d=>d.today.length); const hint=$('addHint'); hint.replaceChildren();
+  if(!d){hint.append(el('p',{class:'hint'},'No hay días anteriores con equipo guardado.'));return;}
+  let n=0; for(const w of d.today){ if(w.wid?S.today.some(x=>x.wid===w.wid):inToday(w.name)) continue; const p=w.wid&&plant.workers.find(x=>x.k===w.wid); S.today.push({k:uid(),wid:p?p.k:null,name:p?p.name:w.name,sec:w.sec,ext:!p}); n++; }
+  hint.append(el('p',{class:'hint'},n?'Copiado el equipo del '+dateHuman(d.date)+' ('+n+').':'Ya estaban todos.')); changedDay();
+};
+$('pAdd').onclick=()=>{
+  const name=$('pName').value.trim(), s=parseT($('pH').value||'8','hm');
   if(!name||s==null||s<=0) return;
-  team.workers.push({k:uid(),name,sec:s,on:true}); $('wName').value='';$('wH').value=''; changedTeam();
+  if(plant.workers.some(w=>norm(w.name)===norm(name))){$('backupHint').textContent=name+' ya está en la plantilla.';return;}
+  plant.workers.push({k:uid(),name,sec:s}); plant.workers.sort((a,b)=>a.name.localeCompare(b.name,'es')); $('pName').value='';$('pH').value=''; changedPlant();
+};
+// días seguidos (antes de hoy) que esta persona trabajó con el mismo tiempo
+function streak(wid,sec){let n=0;for(const d of prevDays()){const w=d.today.find(x=>x.wid===wid);if(!w) continue; if(w.sec===sec) n++; else break; if(n>=5) break;}return n;}
+
+// ---- Copia de seguridad ----
+$('exportBtn').onclick=()=>{
+  const days={}; for(const k of dayKeys()) days[k.slice(4)]=lsGet(k);
+  const data={app:'reparto-contentores',v:2,exported:new Date().toISOString(),plantilla:plant,days,prefix:lsGet('prefix')};
+  const a=el('a',{href:URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'})),download:'reparto-copia-'+todayStr()+'.json'});
+  document.body.append(a); a.click(); a.remove();
+  $('backupHint').textContent='Copia descargada ✓ Guárdala en un sitio seguro (Drive, correo…).';
+};
+$('importFile').onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  const h=$('backupHint');
+  let d; try{d=JSON.parse(await f.text());}catch(err){h.textContent='Ese archivo no es una copia válida.';return;}
+  if(!d||d.app!=='reparto-contentores'){h.textContent='Ese archivo no es una copia de esta app.';return;}
+  const nd=d.days&&typeof d.days==='object'?Object.keys(d.days).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)):[];
+  const np=cleanPlant(d.plantilla).workers.length;
+  h.replaceChildren('La copia tiene '+np+' trabajadores y '+nd.length+' días. Sustituye la plantilla y los días con la misma fecha.',
+    el('div',{class:'row',style:'margin-top:8px'},
+      el('button',{class:'btn small grow pri',onclick:()=>{plant=cleanPlant(d.plantilla);save('plantilla',plant);for(const k of nd) save('day:'+k,cleanDay(d.days[k],k));if(d.prefix) save('prefix',String(d.prefix));loadDate(S.date);$('backupHint').textContent='Copia importada ✓';}},'Importar'),
+      el('button',{class:'btn small grow',onclick:()=>{h.textContent='Importación cancelada.';}},'Cancelar')));
 };
 
 // ---- Reparto ----
-function activeWorkers(){return team.workers.filter(w=>w.on&&w.sec>0).map(w=>({name:w.name,sec:w.sec}));}
+function activeWorkers(){return S.today.filter(w=>w.sec>0).map(w=>({name:w.name,sec:w.sec,ext:w.ext}));}
 function validTasks(){return S.tasks.filter(t=>t.sec>0).map(t=>({id:t.id,sec:t.sec}));}
 function inputKey(){return stable({t:validTasks(),w:activeWorkers()});}
 $('calc').onclick=()=>{
   const b=$('calc'); b.disabled=true; b.textContent='Calculando…';
-  setTimeout(()=>{S.result=solve(validTasks(),activeWorkers()); S.resultKey=inputKey(); b.disabled=false; b.textContent='Calcular reparto'; changedDay();},30);
+  setTimeout(()=>{const aw=activeWorkers(); const r=solve(validTasks(),aw); r.workers.forEach((w,i)=>w.ext=!!aw[i].ext); S.result=r; S.resultKey=inputKey(); b.disabled=false; b.textContent='Calcular reparto'; changedDay();},30);
 };
 function shareText(){
   const r=S.result; if(!r) return '';
   const L=['📦 Reparto '+dateHuman(S.date),'Contentores: '+fmt(r.TOT)+' · Disponible: '+fmt(r.T),''];
   for(const w of r.workers){
-    L.push('👤 '+w.name+' — '+fmt(w.load)+' de '+fmtH(w.sec)+' ('+fmtSigned(w.load-w.sec)+')');
+    L.push('👤 '+w.name+(w.ext?' (externo)':'')+' — '+fmt(w.load)+' de '+fmtH(w.sec)+' ('+fmtSigned(w.load-w.sec)+')');
     for(const it of w.items) L.push('• '+it.id+' — '+fmt(it.sec));
     L.push('');
   }
@@ -668,7 +843,7 @@ function shareLink(){
   const ids=[...r.workers.flatMap(w=>w.items.map(i=>String(i.id))),...r.left.map(i=>String(i.id))];
   let p=ids[0]||''; for(const id of ids) while(p&&!id.startsWith(p)) p=p.slice(0,-1);
   const c=it=>[String(it.id).slice(p.length),it.sec];
-  const o={v:1,d:S.date,p,w:r.workers.map(w=>[w.name,w.sec,w.items.map(c)]),l:r.left.map(c)};
+  const o={v:2,d:S.date,p,w:r.workers.map(w=>[w.name,w.sec,w.items.map(c),w.ext?1:0]),l:r.left.map(c)};
   return location.href.split('#')[0]+'#r='+b64e(JSON.stringify(o));
 }
 function readLink(){
@@ -676,7 +851,7 @@ function readLink(){
   try{
     const o=JSON.parse(b64d(m[1])); const p=String(o.p||'');
     const it=a=>({id:p+String(a[0]),sec:Math.max(0,+a[1]||0)});
-    const ws=(o.w||[]).map(w=>{const items=(w[2]||[]).map(it);return {name:String(w[0]).slice(0,40),sec:+w[1]||0,items,load:items.reduce((s,x)=>s+x.sec,0)};});
+    const ws=(o.w||[]).map(w=>{const items=(w[2]||[]).map(it);return {name:String(w[0]).slice(0,40),sec:+w[1]||0,items,load:items.reduce((s,x)=>s+x.sec,0),ext:!!w[3]};});
     const left=(o.l||[]).map(it);
     const TOT=ws.reduce((s,w)=>s+w.load,0)+left.reduce((s,x)=>s+x.sec,0), T=ws.reduce((s,w)=>s+w.sec,0);
     return {date:/^\d{4}-\d{2}-\d{2}$/.test(o.d)?o.d:todayStr(),result:{workers:ws,left,TOT,T,mode:TOT>T?'over':'under'}};
@@ -696,52 +871,124 @@ $('share').onclick=async()=>{
 
 // ---- Pintar ----
 function idNode(id){const n=id.length>5?5:id.length;return [el('span',{class:'pre'},id.slice(0,id.length-n)),el('b',{},id.slice(-n))];}
-function render(){
-  // Contentores
-  const tl=$('taskList'); tl.replaceChildren();
-  const tot=S.tasks.reduce((a,t)=>a+(t.sec||0),0);
-  $('listTitle').textContent=S.tasks.length+' contentores · '+fmt(tot);
-  if(!S.tasks.length) tl.append(el('div',{class:'empty'},readOnly?'No hay contentores para este día.':'Aún no hay contentores. Escanea la hoja o añádelos a mano.'));
-  for(const t of S.tasks){
-    const bad=!!t.flag||t.sec==null;
-    const idI=el('input',{type:'text',class:'id',value:t.id,inputmode:'numeric',disabled:readOnly,'aria-label':'Número'});
-    const tI=el('input',{type:'text',class:'t',value:t.sec==null?'':fmt(t.sec),inputmode:'numeric',disabled:readOnly,'aria-label':'Tiempo'});
-    idI.onchange=()=>{const v=idI.value.replace(/\s/g,'');if(v){t.id=v;const fl=t.flag?t.flag.split('; ').filter(f=>f&&!f.startsWith('número')):[];if(v.length===18&&!checkDigitOk(v))fl.push('número mal escrito (el dígito de control no cuadra)');else if(v.length!==18)fl.push('número dudoso ('+v.length+' cifras, lo normal: 18)');t.flag=fl.join('; ');changedDay();}};
-    tI.onchange=()=>{const s=parseT(tI.value,'ms');if(s!=null){t.sec=s;t.flag=t.flag.split('; ').filter(f=>!f.startsWith('tiempo')&&!f.startsWith('reposición')).join('; ');changedDay();}else tI.value=t.sec==null?'':fmt(t.sec);};
-    const wrap=el('div',{},
-      el('div',{class:'item'+(bad?' bad':'')},idI,tI,
-        el('button',{class:'x edit','aria-label':'Quitar',onclick:()=>{S.tasks=S.tasks.filter(x=>x!==t);changedDay();}},'×')),
-      t.src==='manual'?el('div',{class:'src'},t.from?'Sin hacer del '+dateHuman(t.from):'Añadido a mano'):null,
-      t.flag?el('div',{class:'flag'},'⚠ '+t.flag+' — corrígelo si hace falta'):null);
-    tl.append(wrap);
+const sumSec=ts=>ts.reduce((a,t)=>a+(t.sec||0),0);
+const plural=(n,a,b)=>n+' '+(n===1?a:b);
+function taskRow(t){
+  const bad=!!t.flag||t.sec==null;
+  const idI=el('input',{type:'text',class:'id',value:t.id,inputmode:'numeric',disabled:readOnly,'aria-label':'Número'});
+  const tI=el('input',{type:'text',class:'t',value:t.sec==null?'':fmt(t.sec),inputmode:'numeric',disabled:readOnly,'aria-label':'Tiempo'});
+  idI.onchange=()=>{const v=idI.value.replace(/\s/g,'');if(!v){idI.value=t.id;return}
+    if(S.tasks.some(x=>x!==t&&x.id===v)){idI.value=t.id;alertRow('Ese número ya está en la lista.');return}
+    t.id=v;const fl=t.flag?t.flag.split('; ').filter(f=>f&&!f.startsWith('número')):[];
+    if(v.length===18&&!checkDigitOk(v))fl.push('número mal escrito (el dígito de control no cuadra)');else if(v.length!==18)fl.push('número dudoso ('+v.length+' cifras, lo normal: 18)');
+    t.flag=fl.join('; ');changedDay();};
+  tI.onchange=()=>{const s=parseT(tI.value,'ms');if(s!=null){t.sec=s;t.flag=t.flag.split('; ').filter(f=>f&&!f.startsWith('no se leyó')&&!f.startsWith('reposición')).join('; ');changedDay();}else tI.value=t.sec==null?'':fmt(t.sec);};
+  return el('div',{},
+    el('div',{class:'item'+(bad?' bad':'')},idI,tI,el('button',{class:'x edit','aria-label':'Quitar',onclick:()=>{S.tasks=S.tasks.filter(x=>x!==t);changedDay();}},'×')),
+    t.src==='manual'?el('div',{class:'src'},t.from?'Sin hacer del '+dateHuman(t.from):'Añadido a mano'):null,
+    t.flag?el('div',{class:'flag'},'⚠ '+t.flag+' — corrígelo si hace falta'):null);
+}
+function alertRow(m){const s=$('scanStatus');s.replaceChildren(el('div',{class:'check bad',style:'margin:0 0 12px'},m));}
+function truckCheck(tr,ts){
+  const totals=tr.sheets.filter(s=>s.total!=null), sum=sumSec(ts);
+  if(!totals.length) return el('div',{class:'check',style:'background:var(--bg);color:var(--mut)'},'Sin «Total» todavía: añade la hoja que lleva la fila «Total» para comprobar.');
+  if(totals.length>1){
+    const f=tr.sheets.findIndex(s=>s.total!=null);
+    return el('div',{class:'check bad'},'⚠ Hay '+totals.length+' hojas con fila «Total»: probablemente son de camiones distintos.',
+      readOnly?null:el('div',{style:'margin-top:8px'},el('button',{class:'btn small',onclick:()=>splitTruck(tr)},'Separar: pasar '+(f+2===tr.sheets.length?'la hoja '+(f+2):'las hojas '+(f+2)+'–'+tr.sheets.length)+' a un camión nuevo')));
   }
-  const sc=$('sheetCheck'); sc.replaceChildren();
-  const foto=S.tasks.filter(t=>t.src==='foto'), fsum=foto.reduce((a,t)=>a+(t.sec||0),0);
-  if(foto.length){
-    if(S.sheetTotal==null) sc.append(el('div',{class:'check bad'},'No se pudo leer el «Total» de la hoja para comprobar. Suma escaneada: '+fmt(fsum)+'.'));
-    else if(S.sheetTotal===fsum) sc.append(el('div',{class:'check ok'},'✓ La suma escaneada ('+fmt(fsum)+') coincide con el Total de la hoja.'));
-    else sc.append(el('div',{class:'check bad'},'⚠ La suma escaneada ('+fmt(fsum)+') no coincide con el Total de la hoja ('+fmt(S.sheetTotal)+'). Diferencia: '+fmtSigned(fsum-S.sheetTotal)+'. Revisa los tiempos.'));
+  const T=totals[0].total, d=sum-T;
+  if(!d) return el('div',{class:'check ok'},'✓ La suma ('+fmt(sum)+') coincide con el Total del camión.');
+  return el('div',{class:'check bad'},d<0?('⚠ Faltan '+fmt(-d)+' respecto al Total ('+fmt(T)+'): quizá falta una hoja o hay un tiempo mal leído.'):('⚠ Sobran '+fmt(d)+' respecto al Total ('+fmt(T)+'): quizá hay una hoja de otro camión o un tiempo mal leído.'));
+}
+function renderTareas(){
+  const all=S.tasks, nflag=all.filter(t=>t.flag||t.sec==null).length;
+  $('daySum').replaceChildren(
+    el('div',{class:'row',style:'justify-content:space-between'},el('b',{style:'font-size:16px'},plural(all.length,'contentor','contentores')+' · '+fmt(sumSec(all))),
+      readOnly||!all.length&&!S.trucks.length?null:el('span',{class:'edit'},confirmBtn('Borrar el día',()=>{S.trucks=[];S.tasks=[];S.result=null;S.resultKey=null;changedDay();}))),
+    el('div',{class:'hint'},plural(S.trucks.length,'camión','camiones')+(all.some(t=>!t.truck)?' + a mano':'')+(nflag?' · ⚠ '+plural(nflag,'fila para revisar','filas para revisar'):'')));
+  const box=$('trucks'); box.replaceChildren();
+  S.trucks.forEach((tr,ti)=>{
+    const ts=all.filter(t=>t.truck===tr.k);
+    const det=el('details',{class:'card truck'}); if(openTrucks.has(tr.k)) det.open=true;
+    det.ontoggle=()=>{if(det.open)openTrucks.add(tr.k);else openTrucks.delete(tr.k);};
+    det.append(el('summary',{},el('span',{class:'w-head',style:'flex:1'},el('b',{},'🚚 Camión '+(ti+1)),el('span',{},plural(tr.sheets.length,'hoja','hojas')+' · '+ts.length+' · '+fmt(sumSec(ts))))));
+    det.append(truckCheck(tr,ts));
+    tr.sheets.forEach((sh,si)=>{
+      const st=ts.filter(t=>t.sheet===sh.k);
+      const info=[plural(st.length,'contentor','contentores'),fmt(sumSec(st))];
+      if(sh.total!=null) info.push('Total '+fmt(sh.total));
+      else if(sh.subtotal!=null) info.push('Subtotal '+fmt(sh.subtotal)+(sh.subtotal===sumSec(st)?' ✓':' ⚠'));
+      det.append(el('div',{class:'sheet-h'},el('div',{},el('b',{},'Hoja '+(si+1)),el('span',{class:'hint',style:'margin:0'},' · '+info.join(' · '))),
+        el('div',{class:'row edit',style:'gap:6px'},
+          el('label',{class:'btn small scanbtn'},'Volver a leer',fileInput(false,f=>scan(f,{sheet:sh.k}))),
+          confirmBtn('Borrar',()=>{tr.sheets=tr.sheets.filter(s=>s!==sh);S.tasks=S.tasks.filter(t=>t.sheet!==sh.k);changedDay();}))));
+      if(!st.length) det.append(el('div',{class:'empty'},'Hoja sin contentores'));
+      st.forEach(t=>det.append(taskRow(t)));
+    });
+    det.append(el('div',{class:'row edit',style:'margin-top:12px'},
+      el('label',{class:'btn grow scanbtn'},'＋ Hoja (foto o PDF)',fileInput(true,f=>scan(f,{truck:tr.k}))),
+      confirmBtn('Borrar camión',()=>{S.trucks=S.trucks.filter(x=>x!==tr);S.tasks=S.tasks.filter(t=>t.truck!==tr.k);changedDay();})));
+    box.append(det);
+  });
+  if(readOnly&&!S.trucks.length) box.append(el('div',{class:'card empty'},'No hay contentores para este día.'));
+  const ml=$('manualList'); ml.replaceChildren();
+  const man=all.filter(t=>!t.truck);
+  if(!man.length) ml.append(el('div',{class:'hint',style:'margin:0'},'Nada añadido a mano.'));
+  man.forEach(t=>ml.append(taskRow(t)));
+}
+function renderChips(){
+  const q=norm($('addName').value), c=$('chips'); c.replaceChildren();
+  const av=plant.workers.filter(w=>!S.today.some(x=>x.wid===w.k)).filter(w=>!q||norm(w.name).includes(q));
+  $('chipsWrap').classList.toggle('hidden',!plant.workers.length);
+  if(!av.length) c.append(el('span',{class:'hint',style:'margin:0'},plant.workers.length?(q?'Nadie con ese nombre en la plantilla.':'Ya están todos los de la plantilla.'):''));
+  av.forEach(w=>c.append(el('button',{class:'chip',onclick:()=>{addFromPlant(w);$('addName').value='';renderChips();}},w.name+' · '+fmtH(w.sec))));
+}
+function renderEquipo(){
+  const tl=$('todayList'); tl.replaceChildren();
+  if(!S.today.length) tl.append(el('div',{class:'empty'},'Aún no hay nadie. Añade de la plantilla o un externo.'));
+  for(const w of S.today){
+    const p=w.wid?plant.workers.find(x=>x.k===w.wid):null;
+    const nm=w.ext?el('input',{type:'text',class:'nm',value:w.name,disabled:readOnly}):el('span',{class:'nm'},w.name);
+    if(w.ext) nm.onchange=()=>{const v=nm.value.trim();if(v&&!S.today.some(x=>x!==w&&norm(x.name)===norm(v))){w.name=v;changedDay();}else nm.value=w.name;};
+    const hr=el('input',{type:'text',class:'hr',value:fmtH(w.sec),inputmode:'decimal',disabled:readOnly});
+    hr.onchange=()=>{const s=parseT(hr.value,'hm');if(s!=null&&s>0){w.sec=s;if(w.ext)save('extSec',s);changedDay();}else hr.value=fmtH(w.sec);};
+    const extra=[];
+    if(w.ext){ extra.push(el('span',{class:'tag'},'externo')); if(!readOnly) extra.push(el('button',{class:'linkbtn',onclick:()=>{if(plant.workers.some(x=>norm(x.name)===norm(w.name))){alertTeam(w.name+' ya existe en la plantilla.');return;} const nw={k:uid(),name:w.name,sec:w.sec};plant.workers.push(nw);plant.workers.sort((a,b)=>a.name.localeCompare(b.name,'es'));save('plantilla',plant);w.wid=nw.k;w.ext=false;changedDay();}},'Guardar en plantilla')); }
+    else if(p&&p.sec!==w.sec){
+      const n=streak(w.wid,w.sec);
+      extra.push(el('span',{},'Habitual '+fmtH(p.sec)+(n>=2?' · lleva '+(n+1)+' días con '+fmtH(w.sec):'')));
+      if(!readOnly) extra.push(el('button',{class:'linkbtn'+(n>=2?' strong':''),onclick:()=>{p.sec=w.sec;changedPlant();}},n>=2?'¿Guardar '+fmtH(w.sec)+' como habitual?':'Guardar como habitual'));
+    } else if(w.wid&&!p) extra.push(el('span',{},'ya no está en la plantilla'));
+    tl.append(el('div',{class:'wk2'},el('div',{class:'wk'},nm,hr,el('button',{class:'x edit','aria-label':'Quitar',onclick:()=>{S.today=S.today.filter(x=>x!==w);changedDay();}},'×')),extra.length?el('div',{class:'wk-sub'},...extra):null));
   }
-  // Equipo
-  const wl=$('wkList'); wl.replaceChildren();
-  if(!team.workers.length) wl.append(el('div',{class:'empty'},'Añade a las personas del equipo.'));
-  for(const w of team.workers){
-    const cb=el('input',{type:'checkbox',disabled:readOnly}); cb.checked=w.on; cb.onchange=()=>{w.on=cb.checked;changedTeam();};
-    const nm=el('input',{type:'text',class:'nm',value:w.name,disabled:readOnly}); nm.onchange=()=>{if(nm.value.trim()){w.name=nm.value.trim();changedTeam();}};
-    const hr=el('input',{type:'text',class:'hr',value:fmtH(w.sec),inputmode:'decimal',disabled:readOnly}); hr.onchange=()=>{const s=parseT(hr.value,'hm');if(s!=null&&s>0){w.sec=s;changedTeam();}else hr.value=fmtH(w.sec);};
-    wl.append(el('div',{class:'wk'+(w.on?'':' off')},cb,nm,hr,el('button',{class:'x edit','aria-label':'Quitar',onclick:()=>{team.workers=team.workers.filter(x=>x!==w);changedTeam();}},'×')));
-  }
-  const aw=activeWorkers(), T=aw.reduce((a,w)=>a+w.sec,0);
+  renderChips();
+  const aw=activeWorkers(), T=aw.reduce((a,w)=>a+w.sec,0), tot=sumSec(S.tasks);
   $('teamSum').replaceChildren(el('div',{class:'stats'},
     el('div',{class:'stat'},el('b',{},aw.length),el('span',{},'personas hoy')),
     el('div',{class:'stat'},el('b',{},fmtH(T)),el('span',{},'disponible')),
     el('div',{class:'stat'},el('b',{},fmtH(tot)),el('span',{},'contentores'))));
-  // Reparto
+  $('plantTitle').textContent='Plantilla ('+plant.workers.length+')';
+  const pl=$('plantList'); pl.replaceChildren();
+  if(!plant.workers.length) pl.append(el('div',{class:'hint',style:'margin:0'},'Añade a los trabajadores fijos con su tiempo habitual.'));
+  for(const w of plant.workers){
+    const nm=el('input',{type:'text',class:'nm',value:w.name});
+    nm.onchange=()=>{const v=nm.value.trim();if(v&&!plant.workers.some(x=>x!==w&&norm(x.name)===norm(v))){w.name=v;S.today.forEach(t=>{if(t.wid===w.k)t.name=v;});save('day:'+S.date,dayData());changedPlant();}else nm.value=w.name;};
+    const hr=el('input',{type:'text',class:'hr',value:fmtH(w.sec),inputmode:'decimal'});
+    hr.onchange=()=>{const s=parseT(hr.value,'hm');if(s!=null&&s>0){w.sec=s;changedPlant();}else hr.value=fmtH(w.sec);};
+    pl.append(el('div',{class:'wk'},nm,hr,el('button',{class:'x','aria-label':'Quitar',onclick:()=>{plant.workers=plant.workers.filter(x=>x!==w);changedPlant();}},'×')));
+  }
+}
+function alertTeam(m){$('addHint').replaceChildren(el('p',{class:'hint'},m));}
+function renderReparto(){
   const r=S.result, st=$('stale'); st.replaceChildren();
+  const aw=activeWorkers();
   if(r&&S.resultKey!==inputKey()&&!readOnly) st.append(el('div',{class:'check bad'},'Los contentores o el equipo han cambiado. Vuelve a calcular.'));
-  if(!r&&!readOnly&&(!aw.length||!S.tasks.length)) st.append(el('p',{class:'hint'},!S.tasks.length?'Primero añade los contentores.':'Primero marca quién trabaja hoy en «Equipo».'));
+  if(!r&&!readOnly&&(!aw.length||!S.tasks.length)) st.append(el('p',{class:'hint'},!S.tasks.length?'Primero añade los contentores.':'Primero añade quién trabaja hoy en «Equipo».'));
   const nflag=S.tasks.filter(t=>t.flag||t.sec==null).length;
-  if(!readOnly&&nflag) st.append(el('div',{class:'check bad'},'Hay '+nflag+(nflag===1?' contentor marcado':' contentores marcados')+' para revisar en «Contentores».'));
+  if(!readOnly&&nflag) st.append(el('div',{class:'check bad'},'Hay '+plural(nflag,'contentor marcado','contentores marcados')+' para revisar en «Contentores».'));
+  const bad=S.trucks.filter(tr=>{const ts=S.tasks.filter(t=>t.truck===tr.k),tt=tr.sheets.filter(s=>s.total!=null);return tt.length>1||(tt.length===1&&tt[0].total!==sumSec(ts));}).length;
+  if(!readOnly&&bad) st.append(el('div',{class:'check bad'},plural(bad,'camión no cuadra','camiones no cuadran')+' con su Total. Revísalo en «Contentores».'));
   const sm=$('summary'); sm.replaceChildren();
   const rw=$('resWorkers'); rw.replaceChildren(); const rl=$('resLeft'); rl.replaceChildren();
   $('shareCard').classList.toggle('hidden',!r);
@@ -758,17 +1005,17 @@ function render(){
     const d=w.load-w.sec, max=Math.max(w.sec,w.load)||1;
     const bar=el('div',{class:'bar'},el('i',{style:'width:'+(Math.min(w.load,w.sec)/max*100)+'%'}),d>0?el('u',{style:'left:'+(w.sec/max*100)+'%;width:'+(d/max*100)+'%'}):null);
     rw.append(el('div',{class:'card'},
-      el('div',{class:'w-head'},el('b',{},w.name),el('span',{},fmt(w.load)+' de '+fmtH(w.sec)+' · ',el('span',{class:'diff '+(d>0?'pos':'neg')},d>0?('+'+fmt(d)+' extra'):('libre '+fmt(-d))))),
+      el('div',{class:'w-head'},el('b',{},w.name,w.ext?el('span',{class:'tag',style:'margin-left:6px'},'externo'):null),el('span',{},fmt(w.load)+' de '+fmtH(w.sec)+' · ',el('span',{class:'diff '+(d>0?'pos':'neg')},d>0?('+'+fmt(d)+' extra'):('libre '+fmt(-d))))),
       bar,
       w.items.length?w.items.map(it=>el('div',{class:'cont'},el('span',{},idNode(String(it.id))),el('span',{},fmt(it.sec)))):el('div',{class:'empty'},'Sin contentores')));
   }
   if(r.left.length) rl.append(el('div',{class:'card'},el('div',{class:'w-head'},el('b',{},'⏸️ Sin hacer'),el('span',{},r.left.length+' · '+fmt(leftSec))),
     r.left.map(it=>el('div',{class:'cont'},el('span',{},idNode(String(it.id))),el('span',{},fmt(it.sec))))));
 }
-
+function render(){ if(!readOnly){renderTareas();renderEquipo();} renderReparto(); }
 function show(v){for(const x of ['tareas','equipo','reparto']){$('v-'+x).classList.toggle('hidden',x!==v);$('tab-'+x).classList.toggle('on',x===v);} window.scrollTo(0,0);}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
-$('date').onchange=()=>{if($('date').value) loadDate($('date').value);};
+$('date').onchange=()=>{if($('date').value&&!scanning) loadDate($('date').value);};
 
 // ---- Arranque ----
 function start(){
@@ -780,7 +1027,17 @@ function start(){
     bar.replaceChildren(el('span',{},'Reparto del '+dateHuman(shared.date)),el('button',{class:'btn small',onclick:()=>{location.hash='';location.reload();}},'Abrir mi app'));
     $('sync').textContent=''; render(); show('reparto'); return;
   }
-  team=cleanTeam(lsGet('team'));
+  let p=lsGet('plantilla');
+  if(!p){ // versión anterior: lista «team» con casillas
+    const old=lsGet('team'); p={workers:[]};
+    if(old&&Array.isArray(old.workers)){
+      p.workers=old.workers.filter(w=>w&&w.name).map(w=>({k:String(w.k||uid()),name:String(w.name),sec:+w.sec||28800}));
+      const d=cleanDay(lsGet('day:'+todayStr()),todayStr());
+      if(!d.today.length){ d.today=old.workers.filter(w=>w&&w.on&&w.name).map(w=>({k:uid(),wid:String(w.k),name:String(w.name),sec:+w.sec||28800,ext:false})); save('day:'+todayStr(),{v:2,date:d.date,trucks:d.trucks,tasks:d.tasks,today:d.today,result:d.result,resultKey:d.resultKey}); }
+    }
+    save('plantilla',p);
+  }
+  plant=cleanPlant(p); plant.workers.sort((a,b)=>a.name.localeCompare(b.name,'es'));
   loadDate(todayStr());
 }
 start();
